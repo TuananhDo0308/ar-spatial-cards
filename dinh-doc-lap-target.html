@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="vi" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Ảnh Quét Tường 4:3 — Dinh Độc Lập AR</title>
+  <link rel="icon" href="data:,">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Plus Jakarta Sans', -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: #05070a;
+      color: #f8fafc;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      gap: 18px;
+    }
+
+    .top-bar {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      padding: 10px 18px;
+      border-radius: 999px;
+      font-size: 0.86rem;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      background: #10b981;
+      box-shadow: 0 0 12px #10b981;
+    }
+
+    /* Khung trưng bày chuẩn 4:3 sắc nét để quét bằng điện thoại hoặc in treo tường */
+    .wall-frame-43 {
+      width: min(88vw, 840px);
+      aspect-ratio: 4 / 3;
+      background: #ffffff;
+      padding: 14px;
+      border-radius: 18px;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.75), 0 0 0 1px rgba(255, 255, 255, 0.14);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .wall-frame-43 img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      border-radius: 8px;
+      display: block;
+    }
+
+    .actions {
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: center;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 10px 18px;
+      border-radius: 999px;
+      background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #f8fafc;
+      font-size: 0.84rem;
+      font-weight: 700;
+      text-decoration: none;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #10b981, #06b6d4);
+      color: #022c22;
+      border: none;
+    }
+
+    @media print {
+      body {
+        background: #ffffff;
+        padding: 0;
+      }
+      .top-bar, .actions {
+        display: none !important;
+      }
+      .wall-frame-43 {
+        width: 100%;
+        box-shadow: none;
+        padding: 0;
+        border-radius: 0;
+      }
+      .wall-frame-43 img {
+        border-radius: 0;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="top-bar">
+    <span class="dot"></span>
+    <span>Ảnh Quét Chuẩn Khung Tường 4:3 — Dinh Độc Lập 3D AR</span>
+  </div>
+
+  <div class="wall-frame-43">
+    <img src="assets/card-dinhdoclap-43.jpg" alt="Dinh Độc Lập - Frame 4:3">
+  </div>
+
+  <div class="actions">
+    <button class="btn btn-primary" onclick="window.print()">🖨️ In ảnh chuẩn 4:3 dán tường</button>
+    <a class="btn" href="dinh-doc-lap.html">📷 Mở Camera Quét Dinh Độc Lập 3D</a>
+  </div>
+</body>
+</html>

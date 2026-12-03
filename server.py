@@ -28,6 +28,16 @@ def get_local_ip():
         ip = '127.0.0.1'
     finally:
         s.close()
+    if ip == '127.0.0.1':
+        try:
+            import subprocess
+            import re
+            out = subprocess.check_output(["ifconfig"]).decode('utf-8', errors='ignore')
+            matches = re.findall(r'inet\s+(192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+|172\.(?:1[6-9]|2\d|3[01])\.\d+\.\d+)', out)
+            if matches:
+                ip = matches[0]
+        except Exception:
+            pass
     return ip
 
 def generate_ssl_certs():
@@ -50,14 +60,24 @@ def generate_ssl_certs():
     return True
 
 class ARAppRequestHandler(http.server.SimpleHTTPRequestHandler):
+    extensions_map = {
+        **http.server.SimpleHTTPRequestHandler.extensions_map,
+        '.glb': 'model/gltf-binary',
+        '.gltf': 'model/gltf+json',
+        '.wasm': 'application/wasm',
+    }
+
     def end_headers(self):
-        # Thêm CORS headers và chống cache trên trình duyệt di động
+        # Thêm CORS headers; cho phép cache file 3D .glb để điện thoại không phải tải lại 27MB mỗi lần F5
         self.send_header('Access-Control-Allow-Origin', '*')
         self.send_header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
         self.send_header('Access-Control-Allow-Headers', 'X-Requested-With, Content-Type')
-        self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
-        self.send_header('Pragma', 'no-cache')
-        self.send_header('Expires', '0')
+        if self.path.lower().endswith(('.glb', '.gltf')):
+            self.send_header('Cache-Control', 'public, max-age=86400')
+        else:
+            self.send_header('Cache-Control', 'no-cache, no-store, must-revalidate')
+            self.send_header('Pragma', 'no-cache')
+            self.send_header('Expires', '0')
         super().end_headers()
 
     def do_OPTIONS(self):
@@ -168,6 +188,20 @@ class ARAppRequestHandler(http.server.SimpleHTTPRequestHandler):
             self.wfile.write(json.dumps({"status": "saved", "size": len(body)}).encode('utf-8'))
             return
 
+        if path == "/api/sync-sheet":
+            try:
+                count = db.sync_from_excel()
+                self.send_response(200)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.end_headers()
+                self.wfile.write(json.dumps({"status": "synced", "count": count}, ensure_ascii=False).encode('utf-8'))
+            except Exception as e:
+                self.send_response(500)
+                self.send_header('Content-Type', 'application/json; charset=utf-8')
+                self.end_headers()
+                self.wfile.write(json.dumps({"error": str(e)}, ensure_ascii=False).encode('utf-8'))
+            return
+
         if path == "/api/locations" or path == "/api/locations/":
             # Thêm hoặc cập nhật địa điểm vào Database
             content_length = int(self.headers.get('Content-Length', 0))
@@ -208,52 +242,52 @@ class ARAppRequestHandler(http.server.SimpleHTTPRequestHandler):
         self.send_response(404)
         self.end_headers()
 
-def run_server(mode="https"):
+def run_server(mode="both"):
     # Khởi tạo Database SQLite
     db.init_db()
 
     local_ip = get_local_ip()
+    generate_ssl_certs()
 
-    if mode == "https":
-        if not generate_ssl_certs():
-            print("Chuyển sang chế độ HTTP thường...")
-            mode = "http"
+    import threading
 
-    if mode == "https":
-        server_address = ('0.0.0.0', PORT_HTTPS)
-        httpd = http.server.HTTPServer(server_address, ARAppRequestHandler)
-        context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
-        context.load_cert_chain(certfile="cert.pem", keyfile="key.pem")
-        httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+    ServerClass = getattr(http.server, 'ThreadingHTTPServer', http.server.HTTPServer)
+    ServerClass.allow_reuse_address = True
 
-        print("=" * 65)
-        print("🚀 WebAR Fullstack Server (So Sánh MindAR vs Niantic 8th Wall)")
-        print("=" * 65)
-        print(f"💻 Trên máy tính (Mac/PC):")
-        print(f"   👉 Camera 1 (MindAR Khử Rung):  https://localhost:{PORT_HTTPS}/index.html")
-        print(f"   👉 Camera 2 (Niantic 8th Wall): https://localhost:{PORT_HTTPS}/8thwall")
-        print(f"   👉 UI 2 (Thư Viện Desktop):     https://localhost:{PORT_HTTPS}/gallery")
-        print(f"   👉 UI 3 (Quản Trị / Dashboard):   https://localhost:{PORT_HTTPS}/dashboard (admin / TuananhDo0308)")
-        print(f"   👉 REST API Endpoints:          https://localhost:{PORT_HTTPS}/api/locations")
-        print("-" * 65)
-        print(f"📱 Trên điện thoại (cùng mạng Wi-Fi để mở camera):")
-        print(f"   👉 MindAR:   https://{local_ip}:{PORT_HTTPS}/index.html")
-        print(f"   👉 8th Wall: https://{local_ip}:{PORT_HTTPS}/8thwall")
-        print("   (Nhớ bấm 'Nâng cao / Advanced' -> 'Tiếp tục truy cập' để cấp quyền Camera)")
-        print("=" * 65)
-        print("Nhấn Ctrl + C để dừng server.")
-    else:
-        server_address = ('0.0.0.0', PORT_HTTP)
-        httpd = http.server.HTTPServer(server_address, ARAppRequestHandler)
-        print("=" * 65)
-        print("🚀 WebAR HTTP Server (So Sánh MindAR vs Niantic 8th Wall)!")
-        print("=" * 65)
-        print(f"💻 Trên máy tính:")
-        print(f"   👉 Camera 1 (MindAR Khử Rung):  http://localhost:{PORT_HTTP}/index.html")
-        print(f"   👉 Camera 2 (Niantic 8th Wall): http://localhost:{PORT_HTTP}/8thwall")
-        print(f"   👉 UI 2 (Thư Viện Desktop):     http://localhost:{PORT_HTTP}/gallery")
-        print(f"   👉 UI 3 (Quản Trị / Dashboard):   http://localhost:{PORT_HTTP}/dashboard (admin / TuananhDo0308)")
-        print("=" * 65)
+    def start_http():
+        try:
+            http_server = ServerClass(('0.0.0.0', PORT_HTTP), ARAppRequestHandler)
+            http_server.daemon_threads = True
+            http_server.serve_forever()
+        except Exception as e:
+            print(f"⚠️ Không thể mở cổng HTTP {PORT_HTTP}: {e}")
+
+    # Chạy HTTP server (8080) trong thread riêng
+    t_http = threading.Thread(target=start_http, daemon=True)
+    t_http.start()
+
+    # Chạy HTTPS server (8443) với đa luồng (Threading) để tải model 3D mượt mà không nghẽn kết nối
+    server_address = ('0.0.0.0', PORT_HTTPS)
+    httpd = ServerClass(server_address, ARAppRequestHandler)
+    httpd.daemon_threads = True
+    context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
+    context.load_cert_chain(certfile="cert.pem", keyfile="key.pem")
+    httpd.socket = context.wrap_socket(httpd.socket, server_side=True)
+
+    print("=" * 65)
+    print("🚀 WebAR Spatial Server - Hỗ Trợ Nhận Diện Bàn Tay Apple Vision Pro")
+    print("=" * 65)
+    print(f"💻 Trên máy tính (Mac/PC):")
+    print(f"   👉 Camera WebAR:          http://localhost:{PORT_HTTP}/index.html")
+    print(f"   👉 Camera WebAR (HTTPS):  https://localhost:{PORT_HTTPS}/index.html")
+    print(f"   👉 UI 2 (Thư Viện Ảnh):   http://localhost:{PORT_HTTP}/gallery.html")
+    print(f"   👉 UI 3 (Dashboard CMS):  http://localhost:{PORT_HTTP}/dashboard.html")
+    print("-" * 65)
+    print(f"📱 Trên điện thoại (cùng mạng Wi-Fi '{local_ip}'):")
+    print(f"   👉 Quét Camera AR:       https://{local_ip}:{PORT_HTTPS}/index.html")
+    print(f"   (Bấm 'Nâng cao / Advanced' -> 'Tiếp tục truy cập' để cấp quyền Camera)")
+    print("=" * 65)
+    print("Nhấn Ctrl + C để dừng server.")
 
     try:
         httpd.serve_forever()
@@ -261,7 +295,4 @@ def run_server(mode="https"):
         print("\n🛑 Đã dừng server.")
 
 if __name__ == "__main__":
-    mode = "https"
-    if len(sys.argv) > 1 and sys.argv[1] == "--http":
-        mode = "http"
-    run_server(mode)
+    run_server("both")

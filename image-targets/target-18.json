@@ -1,0 +1,23 @@
+{
+  "type": "PLANAR",
+  "properties": {
+    "top": 0,
+    "left": 0,
+    "width": 720,
+    "height": 405,
+    "isRotated": false,
+    "originalWidth": 720,
+    "originalHeight": 405
+  },
+  "imagePath": "image-targets/target-18_luminance.jpg",
+  "metadata": null,
+  "name": "target-18",
+  "resources": {
+    "originalImage": "target-18_original.jpg",
+    "croppedImage": "target-18_cropped.jpg",
+    "thumbnailImage": "target-18_thumbnail.jpg",
+    "luminanceImage": "target-18_luminance.jpg"
+  },
+  "created": "2026-12-03T03:37:35Z",
+  "updated": "2026-12-03T03:37:35Z"
+}

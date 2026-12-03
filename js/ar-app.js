@@ -187,10 +187,12 @@ const isAuthorMode = urlParams ? urlParams.get('mode') === 'author' : false;
 })();
 
 document.addEventListener('DOMContentLoaded', async () => {
-  // Trạng thái ứng dụng
+  // Trạng thái ứng dụng (Hỗ trợ động toàn bộ 19 địa điểm theo Sheet ANLS 2026)
   let dbLocations = {};
+  let totalTargetSlots = 19;
   const activeTargets = new Set();
-  const targetVisibleState = new Array(10).fill(false);
+  const targetVisibleState = new Array(32).fill(false);
+  const targetRotationMap = {};
   let currentDetectedTarget = null;
   let activeCardIdx = 0;
   let isModalOpening = false;
@@ -205,25 +207,77 @@ document.addEventListener('DOMContentLoaded', async () => {
   const reticle = document.getElementById('reticle');
   const cameraToast = document.getElementById('camera-toast');
 
-  // Modal Elements
+  // Modal Elements (Chuẩn 3 cột dữ liệu Sheet: Mô tả, Lịch sử, Random Fact + Note + Video)
   const fullscreenModal = document.getElementById('fullscreen-modal');
   const fullscreenCard = document.getElementById('fullscreen-card');
   const btnCloseModal = document.getElementById('btn-close-modal');
   const modalImg = document.getElementById('modal-img');
   const modalTitle = document.getElementById('modal-title');
   const modalBadge = document.getElementById('modal-badge');
-  const modalRating = document.getElementById('modal-rating');
+  const modalRatio = document.getElementById('modal-ratio');
   const modalCity = document.getElementById('modal-city');
   const modalDesc = document.getElementById('modal-desc');
-  const modalHighlights = document.getElementById('modal-highlights');
-  const modalHours = document.getElementById('modal-hours');
-  const modalTicket = document.getElementById('modal-ticket');
+  const modalHistorySection = document.getElementById('modal-history-section');
+  const modalHistory = document.getElementById('modal-history');
+  const modalFactSection = document.getElementById('modal-fact-section');
+  const modalFact = document.getElementById('modal-fact');
+  const modalNoteSection = document.getElementById('modal-note-section');
+  const modalNote = document.getElementById('modal-note');
+  const btnModalVideo = document.getElementById('btn-modal-video');
   const btnModalMap = document.getElementById('btn-modal-map');
+
+  // ==========================================================================
+  // 0. LOADING PROGRESS CONTROLLER (0% -> 100% REAL STAGE TRACKER)
+  // ==========================================================================
+  const loaderOverlay = document.getElementById('ar-loader-overlay');
+  const loaderPctEl = document.getElementById('ar-loader-pct');
+  const loaderFillEl = document.getElementById('ar-loader-fill');
+  const loaderStageEl = document.getElementById('ar-loader-stage');
+
+  let loaderCurrent = 8;
+  let loaderTarget = 12;
+  let loaderDone = false;
+
+  function setLoaderProgress(pct, stageText) {
+    if (loaderDone) return;
+    if (pct > loaderTarget) loaderTarget = Math.min(100, pct);
+    if (stageText && loaderStageEl) loaderStageEl.textContent = stageText;
+  }
+
+  function finishLoader() {
+    if (loaderDone) return;
+    loaderDone = true;
+    loaderTarget = 100;
+    loaderCurrent = 100;
+    if (loaderPctEl) loaderPctEl.textContent = '100%';
+    if (loaderFillEl) loaderFillEl.style.width = '100%';
+    if (loaderStageEl) loaderStageEl.textContent = 'Sẵn sàng quét';
+    setTimeout(() => {
+      if (loaderOverlay) loaderOverlay.classList.add('hidden');
+    }, 320);
+  }
+
+  // Smoothly animate percentage & creep slowly during heavy WASM downloads so UI never looks frozen
+  const loaderTicker = setInterval(() => {
+    if (loaderDone) {
+      clearInterval(loaderTicker);
+      return;
+    }
+    if (loaderCurrent < loaderTarget) {
+      loaderCurrent += Math.max(1, (loaderTarget - loaderCurrent) * 0.28);
+    } else if (loaderCurrent < 92) {
+      loaderCurrent += 0.35; // gentle creep while waiting for 8th Wall WASM / camera
+    }
+    const displayPct = Math.min(99, Math.round(loaderCurrent));
+    if (loaderPctEl) loaderPctEl.textContent = `${displayPct}%`;
+    if (loaderFillEl) loaderFillEl.style.width = `${displayPct}%`;
+  }, 80);
 
   // ==========================================================================
   // 1. NẠP DỮ LIỆU ĐỊA DANH & RENDER TEXTURE CANVAS
   // ==========================================================================
   async function initDatabase() {
+    setLoaderProgress(18, 'Đang tải dữ liệu 19 địa điểm...');
     try {
       const res = await fetch('/api/locations');
       if (res.ok) {
@@ -239,10 +293,14 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // Vẽ toàn bộ 30 canvas (10 địa danh x 3 thẻ) đúng 1 lần duy nhất
+    totalTargetSlots = Math.max(19, Object.keys(dbLocations).length);
+    setLoaderProgress(34, 'Đang dựng thẻ giao diện AR...');
+
+    // Vẽ toàn bộ Canvas (3 thẻ x số địa điểm)
     if (window.ARCanvasRenderer) {
       window.ARCanvasRenderer.renderAllLocationCanvases(dbLocations);
     }
+    setLoaderProgress(48, 'Đang tải AR engine...');
   }
 
   await initDatabase();
@@ -259,14 +317,38 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // Đảm bảo sau khi A-Frame load scene xong, Texture sẽ được Three.js nạp vào GPU đúng 1 lần
   if (sceneEl) {
+    sceneEl.addEventListener('realityready', () => {
+      setLoaderProgress(96, 'Camera đã sẵn sàng...');
+      finishLoader();
+    });
     if (sceneEl.hasLoaded) {
       if (window.ARCanvasRenderer) window.ARCanvasRenderer.refreshAllTextures();
+      setLoaderProgress(62, 'Đang nạp mục tiêu AR...');
     } else {
       sceneEl.addEventListener('loaded', () => {
         if (window.ARCanvasRenderer) window.ARCanvasRenderer.refreshAllTextures();
+        setLoaderProgress(62, 'Đang nạp mục tiêu AR...');
       });
     }
   }
+
+  // Theo dõi khi camera video thực sự xuất hiện trên màn hình (phòng trường hợp sự kiện realityready đến sớm/trễ)
+  const camReadyPoll = setInterval(() => {
+    if (loaderDone) {
+      clearInterval(camReadyPoll);
+      return;
+    }
+    const camVideo = document.querySelector('video:not([id^="video-"])');
+    if (camVideo && camVideo.readyState >= 2) {
+      clearInterval(camReadyPoll);
+      finishLoader();
+    }
+  }, 250);
+
+  // Bảo hiểm tối đa 12s để không bao giờ kẹt màn hình loading
+  setTimeout(() => {
+    if (!loaderDone) finishLoader();
+  }, 12000);
 
   // ==========================================================================
   // 2. KHỞI CHẠY CAMERA AR AN TOÀN (CHỐNG LỖI PERMISSION / DOUBLE START)
@@ -298,17 +380,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // Pre-warm video buffer trong nền (sau khi camera đã chạy) để loại bỏ 100% độ trễ khi quét
-  function prewarmVideos() {
-    for (let i = 0; i < 5; i++) {
-      const vid = document.getElementById(`video-${i}`);
-      if (vid && vid.readyState === 0) {
-        try {
-          vid.load();
-        } catch (e) {}
-      }
-    }
-  }
+  // Chỉ tải video khi quét trúng mục tiêu đó (không prewarm tất cả 18 video lúc mở trang để điện thoại load cực nhanh)
+  function prewarmVideos() {}
 
   // Tự động start khi scene đã load hoặc chờ event loaded
   if (sceneEl.hasLoaded) {
@@ -360,25 +433,77 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ==========================================================================
   // 4. LẮNG NGHE SỰ KIỆN QUÉT ẢNH TARGET (HỖ TRỢ CẢ 8TH WALL VÀ MINDAR)
   // ==========================================================================
-  // Quản lý video playback: Tuyệt đối không hiện màn hình đen che ảnh ngoài đời
-  // Chỉ khi video thực sự decode và có frame chạy mượt mà mới cho hiện plane video!
+  const videoLoadingPill = document.getElementById('video-loading-pill');
+  const videoLoadingText = document.getElementById('video-loading-text');
+  const bufferingTargets = new Set();
+
+  function updateVideoLoadingUI(targetIdx, isBuffering, customText) {
+    if (isBuffering) {
+      bufferingTargets.add(targetIdx);
+    } else {
+      bufferingTargets.delete(targetIdx);
+    }
+
+    if (!videoLoadingPill) return;
+    if (bufferingTargets.size > 0) {
+      const activeIdx = Array.from(bufferingTargets)[bufferingTargets.size - 1];
+      const loc = dbLocations[activeIdx] || dbLocations[String(activeIdx)];
+      if (videoLoadingText) {
+        videoLoadingText.textContent = customText || (loc ? `Đang tải video ${loc.name}...` : 'Đang tải video...');
+      }
+      videoLoadingPill.classList.add('visible');
+    } else {
+      videoLoadingPill.classList.remove('visible');
+    }
+  }
+
+  // Quản lý video playback: Hiện Liquid Glass loading pill khi video chưa tải xong, ẩn ngay khi có frame
   function playTargetVideo(targetIdx) {
     const vid = document.getElementById(`video-${targetIdx}`);
     const videoPlane = document.getElementById(`target-video-${targetIdx}`);
     if (!vid || !videoPlane) return;
 
+    const loc = dbLocations[targetIdx] || dbLocations[String(targetIdx)];
+    const locName = loc ? loc.name : '';
+
     const revealVideo = () => {
-      // Chỉ hiện khi mục tiêu vẫn đang nằm trong tầm camera và video đã decode xong frame
       if (targetVisibleState[targetIdx] && vid.currentTime > 0.08 && vid.readyState >= 2) {
         videoPlane.setAttribute('visible', 'true');
         videoPlane.setAttribute('material', 'transparent: true; opacity: 1.0; roughness: 0.2;');
+        updateVideoLoadingUI(targetIdx, false);
       }
     };
 
-    // Nếu video đã có frame sẵn và đang chạy (ví dụ quét lại thẻ nhanh)
+    // Nếu video đã có frame sẵn và đang chạy
     if (vid.readyState >= 2 && vid.currentTime > 0.08 && !vid.paused) {
       revealVideo();
       return;
+    }
+
+    // Hiện trạng thái đang tải video
+    updateVideoLoadingUI(targetIdx, true, locName ? `Đang tải video · ${locName}` : 'Đang tải video...');
+
+    if (!vid.dataset.loaderBound) {
+      vid.dataset.loaderBound = '1';
+      vid.addEventListener('waiting', () => {
+        if (targetVisibleState[targetIdx]) {
+          updateVideoLoadingUI(targetIdx, true, locName ? `Đang đệm video · ${locName}` : 'Đang đệm video...');
+        }
+      });
+      vid.addEventListener('progress', () => {
+        if (!targetVisibleState[targetIdx] || !bufferingTargets.has(targetIdx)) return;
+        if (vid.duration > 0 && vid.buffered && vid.buffered.length > 0) {
+          const end = vid.buffered.end(vid.buffered.length - 1);
+          const pct = Math.min(99, Math.max(1, Math.round((end / vid.duration) * 100)));
+          updateVideoLoadingUI(targetIdx, true, `Đang tải video ${pct}%`);
+        }
+      });
+      vid.addEventListener('playing', () => {
+        updateVideoLoadingUI(targetIdx, false);
+      });
+      vid.addEventListener('error', () => {
+        updateVideoLoadingUI(targetIdx, false);
+      });
     }
 
     const onTimeUpdate = () => {
@@ -390,13 +515,22 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     vid.addEventListener('timeupdate', onTimeUpdate);
 
+    if (vid.readyState === 0) {
+      try {
+        vid.load();
+      } catch (e) {}
+    }
+
     const playPromise = vid.play();
     if (playPromise !== undefined) {
-      playPromise.catch(() => {});
+      playPromise.catch(() => {
+        updateVideoLoadingUI(targetIdx, false);
+      });
     }
   }
 
   function stopTargetVideo(targetIdx) {
+    updateVideoLoadingUI(targetIdx, false);
     const vid = document.getElementById(`video-${targetIdx}`);
     const videoPlane = document.getElementById(`target-video-${targetIdx}`);
     if (vid) {
@@ -409,16 +543,40 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
-  // Khởi tạo 8th Wall Image Targets nếu phát hiện thư viện XR8
+  // Khởi tạo 8th Wall Image Targets + Tự động căn tỉ lệ 16:9 / 4:3 / 1:1 & góc xoay chuẩn
   const init8thWall = () => {
     if (typeof XR8 !== 'undefined' && XR8.XrController) {
+      setLoaderProgress(72, 'Đang nạp 19 ảnh mục tiêu AR...');
       fetch('./image-targets/all-targets.json')
         .then((res) => res.json())
         .then((targets) => {
           XR8.XrController.configure({
             imageTargetData: targets,
           });
-          console.log('✨ [8th Wall SLAM Engine]: Đã cấu hình thành công 5 Image Targets vuông 1:1!');
+          setLoaderProgress(88, 'Đang mở camera AR...');
+          // Tự động khớp tỉ lệ mặt phẳng & góc xoay theo kích thước thật của từng target trong all-targets.json
+          if (Array.isArray(targets)) {
+            targets.forEach((t) => {
+              const m = String(t.name || '').match(/^target-(\d+)$/);
+              if (!m) return;
+              const idx = Number(m[1]);
+              const w = (t.properties && t.properties.width) || 16;
+              const h = (t.properties && t.properties.height) || 9;
+              const aspectH = w > 0 ? h / w : 0.5625;
+              const isLandscape = w > h;
+              targetRotationMap[idx] = isLandscape ? '0 0 -90' : '0 0 0';
+
+              const group = document.getElementById(`spatial-group-${idx}`);
+              const frame = document.getElementById(`target-frame-${idx}`);
+              const vidPlane = document.getElementById(`target-video-${idx}`);
+              const barTop = document.getElementById(`bar-top-${idx}`);
+              if (group) group.setAttribute('rotation', targetRotationMap[idx]);
+              if (frame) frame.setAttribute('height', aspectH.toFixed(4));
+              if (vidPlane) vidPlane.setAttribute('height', (aspectH * 1.02).toFixed(4));
+              if (barTop) barTop.setAttribute('position', `0 ${(aspectH / 2 + 0.15).toFixed(3)} 0.035`);
+            });
+          }
+          console.log(`✨ [8th Wall SLAM Engine]: Đã cấu hình thành công ${targets.length} Image Targets!`);
         })
         .catch((err) => {
           console.warn('Lỗi khi nạp all-targets.json cho 8th Wall:', err);
@@ -439,18 +597,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     const group = document.getElementById(`spatial-group-${targetIdx}`);
     if (!el || !group) return;
 
-    // Cả 5 thẻ đều là tỷ lệ vuông 1:1 chuẩn theo tỷ lệ ảnh và video
-    const is8thWall = typeof XR8 !== 'undefined' || !!document.querySelector('[xrweb]');
+    const getTargetRotation = () => targetRotationMap[targetIdx] || '0 0 0';
 
-    // Khởi tạo góc xoay chuẩn xác 0 0 0 (chuẩn vuông 1:1, không xoay nghiêng)
-    group.setAttribute('rotation', '0 0 0');
+    // Khởi tạo góc xoay chuẩn xác theo tỷ lệ target
+    group.setAttribute('rotation', getTargetRotation());
 
     const onFound = () => {
       // Chặn spam sự kiện nếu thẻ đang hiển thị rồi
       if (targetVisibleState[targetIdx]) return;
       targetVisibleState[targetIdx] = true;
 
-      group.setAttribute('rotation', '0 0 0');
+      group.setAttribute('rotation', getTargetRotation());
 
       // Phát video với hiệu ứng Living Photo: Ảnh poster tĩnh hiện 0ms ngay tức thì,
       // video tự động crossfade đè lên ngay khi frame đầu tiên được GPU nạp xong (0ms màn đen)!
@@ -511,8 +668,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     el.addEventListener('xrextraslost', onLost);
   }
 
-  // Khởi tạo tracking cho toàn bộ 5 targets
-  for (let i = 0; i < 5; i++) {
+  // Khởi tạo tracking cho toàn bộ các target slots (19 địa điểm theo Sheet)
+  for (let i = 0; i < totalTargetSlots; i++) {
     setupTracking(i);
   }
 
@@ -544,53 +701,70 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      // Điền dữ liệu vào Modal an toàn (Null-check đầy đủ, chống crash)
-      if (modalImg) modalImg.src = data.image_url || data.imageUrl || FALLBACK_TARGET_IMAGES[targetIdx] || 'assets/card-hoian.png';
+      // Điền dữ liệu vào Modal chuẩn Sheet ANLS 2026 (Mô tả • Lịch sử • Random Fact • Note • Video)
+      if (modalImg) {
+        modalImg.src = data.image_url || data.imageUrl || FALLBACK_TARGET_IMAGES[targetIdx] || 'assets/card-hoian.jpg';
+      }
       if (modalTitle) modalTitle.textContent = data.name || `Địa điểm #${targetIdx + 1}`;
       if (modalBadge) {
-        modalBadge.textContent = data.tag || 'Di tích';
-        const accent = data.badgeColor || data.badge_color || '#10b981';
-        let badgeClass = 'badge-emerald';
-        if (accent === '#f59e0b') badgeClass = 'badge-amber';
-        else if (accent === '#06b6d4') badgeClass = 'badge-cyan';
-        modalBadge.className = `badge-pill ${badgeClass}`;
+        const reg = data.region || 'Việt Nam';
+        const dotColor = reg === 'Miền Trung' ? '#fcd34d' : (reg === 'Miền Nam' ? '#7dd3fc' : '#6ee7b7');
+        modalBadge.innerHTML = `<span class="lg-dot" style="background:${dotColor};"></span><span>${reg}</span>`;
       }
 
-      if (modalRating) {
-        const rawRating = String(data.rating || '4.8');
-        modalRating.textContent = rawRating.includes('★') ? rawRating : rawRating + ' ★';
+      if (modalCity) {
+        modalCity.textContent = data.province || data.city || 'Việt Nam';
       }
-      if (modalCity) modalCity.textContent = '📍 ' + (data.city || 'Việt Nam');
       if (modalDesc) {
-        modalDesc.textContent =
-          data.full_desc || data.fullDesc || data.short_desc || data.shortDesc || 'Đang cập nhật mô tả chi tiết...';
+        modalDesc.textContent = data.description || data.full_desc || data.short_desc || 'Đang cập nhật mô tả...';
       }
-      if (modalHours) modalHours.textContent = data.hours || '08:00 - 16:30';
-      if (modalTicket) modalTicket.textContent = data.ticket || 'Miễn phí';
 
-      // Highlights
-      if (modalHighlights) {
-        modalHighlights.innerHTML = '';
-        let highlights = data.highlights || [];
-        if (typeof highlights === 'string') {
-          try {
-            highlights = JSON.parse(highlights);
-          } catch (e) {
-            highlights = [];
-          }
+      const histText = String(data.history || '').trim();
+      if (modalHistorySection && modalHistory) {
+        if (histText) {
+          modalHistorySection.style.display = 'block';
+          modalHistory.textContent = histText;
+        } else {
+          modalHistorySection.style.display = 'none';
         }
-        if (Array.isArray(highlights)) {
-          highlights.forEach((item) => {
-            const div = document.createElement('div');
-            div.className = 'highlight-card';
-            div.innerHTML = `<span>✦</span><span>${item}</span>`;
-            modalHighlights.appendChild(div);
-          });
+      }
+
+      const factText = String(data.random_fact || '').trim();
+      if (modalFactSection && modalFact) {
+        if (factText) {
+          modalFactSection.style.display = 'block';
+          modalFact.textContent = factText;
+        } else {
+          modalFactSection.style.display = 'none';
+        }
+      }
+
+      const noteText = String(data.note || '').trim();
+      if (modalNoteSection && modalNote) {
+        if (noteText) {
+          modalNoteSection.style.display = 'block';
+          if (/^https?:\/\//i.test(noteText)) {
+            modalNote.innerHTML = `<a href="${noteText}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;word-break:break-all;">${noteText}</a>`;
+          } else {
+            modalNote.textContent = noteText;
+          }
+        } else {
+          modalNoteSection.style.display = 'none';
+        }
+      }
+
+      const vidLink = data.video_drive_url || data.video_url || '';
+      if (btnModalVideo) {
+        if (vidLink) {
+          btnModalVideo.style.display = 'inline-flex';
+          btnModalVideo.href = vidLink;
+        } else {
+          btnModalVideo.style.display = 'none';
         }
       }
 
       // Map Query & Click
-      const mapQuery = data.map_query || data.mapQuery || data.name;
+      const mapQuery = data.map_query || data.mapQuery || `${data.name}, ${data.province || ''}`;
       if (btnModalMap) {
         btnModalMap.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
         btnModalMap.onclick = (e) => {
@@ -601,6 +775,9 @@ document.addEventListener('DOMContentLoaded', async () => {
 
       // Hiển thị modal với hiệu ứng Scale & Fade mượt mà chuẩn 60 FPS
       if (fullscreenCard && fullscreenModal) {
+        const modalBodyEl = fullscreenCard.querySelector('.modal-body');
+        if (modalBodyEl) modalBodyEl.scrollTop = 0;
+
         fullscreenCard.classList.remove('active');
         fullscreenCard.style.transition = 'none';
         fullscreenCard.style.transform = 'translateY(16px) scale(0.96)';
@@ -669,6 +846,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   const candidateMeshes = [];
 
   function triggerCardOpen(targetIdx) {
+    if (isModalOpen || isModalOpening) return;
     const now = Date.now();
     if (now - lastTriggerTime < 450) return; // Debounce 450ms chống kích hoạt kép
     lastTriggerTime = now;
@@ -703,7 +881,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     // Gom các Mesh của các target đang được hiển thị
     candidateMeshes.length = 0;
-    for (let idx = 0; idx < 5; idx++) {
+    for (let idx = 0; idx < totalTargetSlots; idx++) {
       const group = document.getElementById(`spatial-group-${idx}`);
       if (!group) continue;
 
@@ -724,9 +902,9 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     }
 
-    // Nếu vì lý do nào đó targetVisibleState chưa kịp cập nhật, fallback kiểm tra toàn bộ 5 targets
+    // Nếu vì lý do nào đó targetVisibleState chưa kịp cập nhật, fallback kiểm tra toàn bộ targets
     if (candidateMeshes.length === 0) {
-      for (let idx = 0; idx < 5; idx++) {
+      for (let idx = 0; idx < totalTargetSlots; idx++) {
         ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
           const el = document.getElementById(prefix + idx);
           if (el && el.object3D) {
@@ -776,7 +954,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (isModalOpen || isModalOpening) return;
       if (
         e.target &&
-        (e.target.closest('.top-bar') || e.target.closest('.fullscreen-modal') || e.target.closest('#camera-toast'))
+        (e.target.closest('.top-bar') || e.target.closest('.fullscreen-modal') || e.target.closest('#camera-toast') || e.target.closest('.brand-logo-pill'))
       ) {
         return;
       }
@@ -808,7 +986,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 
   // Giữ sự kiện click A-Frame làm lớp bảo hiểm thứ 2
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i < totalTargetSlots; i++) {
     ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
       const el = document.getElementById(prefix + i);
       if (el) {

@@ -3,26 +3,19 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <title>Thư Viện Ảnh Quét WebAR</title>
+  <title>Thư viện 16:9 • AR</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/liquid-glass.css">
+  <script src="data/locations.js"></script>
   <style>
-    :root {
-      --bg: #000000;
-      --card-bg: #09090b;
-      --border: #27272a;
-      --text: #f4f4f5;
-      --text-muted: #a1a1aa;
-      --emerald: #10b981;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: var(--lg-font);
       -webkit-font-smoothing: antialiased;
     }
 
@@ -30,64 +23,107 @@
       width: 100vw;
       height: 100vh;
       overflow: hidden;
-      background: var(--bg);
-      color: var(--text);
+      background: #050608;
+      color: var(--lg-ink);
       display: flex;
       flex-direction: column;
+      position: relative;
     }
 
-    /* Floating Info Pill tinh tế ở góc trên giữa (Không chứa button nào) */
+    /* Ambient blurred backdrop from the active photo so Liquid Glass refracts real color */
+    .ambient-backdrop {
+      position: fixed;
+      inset: -12%;
+      background-size: cover;
+      background-position: center;
+      filter: blur(72px) saturate(160%) brightness(0.42);
+      transform: scale(1.12);
+      opacity: 0.78;
+      transition: background-image 0.55s ease;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Floating Top Liquid Glass Capsule */
     .top-floating-hud {
       position: fixed;
       top: 18px;
       left: 50%;
       transform: translateX(-50%);
       z-index: 40;
-      pointer-events: none;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      max-width: 94vw;
+      flex-wrap: wrap;
+      justify-content: center;
     }
 
     .info-pill {
       display: inline-flex;
       align-items: center;
       gap: 10px;
-      background: rgba(18, 18, 20, 0.82);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      padding: 8px 18px;
+      padding: 9px 18px;
       border-radius: 999px;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7);
-      transition: all 0.25s ease;
-    }
-
-    .status-dot {
-      width: 7px;
-      height: 7px;
-      border-radius: 50%;
-      background: var(--emerald);
-      box-shadow: 0 0 10px var(--emerald);
-      flex-shrink: 0;
     }
 
     .pill-title {
-      font-size: 0.85rem;
-      font-weight: 700;
+      font-size: 0.88rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
       color: #fff;
-      letter-spacing: -0.01em;
       white-space: nowrap;
+    }
+
+    .pill-sep {
+      width: 1px;
+      height: 12px;
+      background: rgba(255, 255, 255, 0.24);
     }
 
     .pill-sub {
-      font-size: 0.78rem;
-      color: var(--text-muted);
+      font-size: 0.8rem;
+      font-weight: 500;
+      color: rgba(248, 250, 252, 0.68);
       white-space: nowrap;
     }
 
-    /* VÙNG CHỨA ẢNH FULL CHIẾM TOÀN BỘ MÀN HÌNH - CUỘN NGANG QUA LẠI */
+    .region-filter-bar {
+      display: inline-flex;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+    }
+
+    .region-chip {
+      border: none;
+      background: transparent;
+      color: rgba(248, 250, 252, 0.68);
+      font-size: 0.76rem;
+      font-weight: 600;
+      padding: 6px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: all 0.18s ease;
+    }
+
+    .region-chip:hover {
+      color: #fff;
+    }
+
+    .region-chip.active {
+      background: rgba(255, 255, 255, 0.92);
+      color: #090b10;
+      box-shadow: 0 2px 10px rgba(0, 0, 0, 0.22);
+    }
+
+    /* Full-bleed Horizontal Slider */
     .gallery-slider {
+      position: relative;
+      z-index: 10;
       flex: 1;
       width: 100vw;
-      height: calc(100vh - 100px);
+      height: 100vh;
       display: flex;
       overflow-x: auto;
       overflow-y: hidden;
@@ -101,7 +137,6 @@
       display: none;
     }
 
-    /* Mỗi slide chiếm trọn 100vw */
     .slide-item {
       flex: 0 0 100vw;
       width: 100vw;
@@ -111,98 +146,55 @@
       justify-content: center;
       scroll-snap-align: center;
       scroll-snap-stop: always;
-      padding: 68px 28px 24px 28px;
-      box-sizing: border-box;
+      padding: 84px 28px 118px 28px;
       user-select: none;
     }
 
-    /* Khung ảnh Quang học AR tương phản cao để Camera điện thoại bắt dính siêu nhạy */
+    /* Crisp 16:9 Optical AR Target Frame */
     .optical-image-box {
       position: relative;
-      max-width: 92vw;
-      max-height: calc(100vh - 190px);
+      width: min(86vw, calc((100vh - 216px) * 16 / 9));
+      aspect-ratio: 16 / 9;
       display: flex;
       align-items: center;
       justify-content: center;
-      border: 4px solid #000;
-      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.25), 0 24px 50px rgba(0, 0, 0, 0.8);
-      background: #000;
-      border-radius: 6px;
+      border-radius: 14px;
+      background: #050608;
+      box-shadow:
+        0 0 0 1px rgba(255, 255, 255, 0.24),
+        0 32px 80px -16px rgba(0, 0, 0, 0.85);
     }
 
     .optical-image-box img {
-      max-width: 100%;
-      max-height: calc(100vh - 198px);
-      object-fit: contain;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
       display: block;
-      border-radius: 3px;
+      border-radius: 14px;
       user-select: none;
       -webkit-user-drag: none;
     }
 
-    /* 4 góc L-Bracket quang học AR tăng cường điểm đặc trưng góc cho camera AR */
-    .ar-bracket {
-      position: absolute;
-      width: 24px;
-      height: 24px;
-      border-color: rgba(255, 255, 255, 0.9);
-      border-style: solid;
-      pointer-events: none;
-      box-shadow: 0 0 8px rgba(0, 0, 0, 0.95);
-      z-index: 2;
-    }
-
-    .ar-bracket.tl {
-      top: -12px;
-      left: -12px;
-      border-width: 3.5px 0 0 3.5px;
-      border-top-left-radius: 4px;
-    }
-
-    .ar-bracket.tr {
-      top: -12px;
-      right: -12px;
-      border-width: 3.5px 3.5px 0 0;
-      border-top-right-radius: 4px;
-    }
-
-    .ar-bracket.bl {
-      bottom: -12px;
-      left: -12px;
-      border-width: 0 0 3.5px 3.5px;
-      border-bottom-left-radius: 4px;
-    }
-
-    .ar-bracket.br {
-      bottom: -12px;
-      right: -12px;
-      border-width: 0 3.5px 3.5px 0;
-      border-bottom-right-radius: 4px;
-    }
-
-    /* DẢI PREVIEW LIST ẢNH BÊN DƯỚI CHÂN MÀN HÌNH */
-    .bottom-preview-dock {
-      width: 100vw;
-      height: 96px;
-      background: rgba(9, 9, 11, 0.92);
-      border-top: 1px solid var(--border);
-      backdrop-filter: blur(24px);
-      -webkit-backdrop-filter: blur(24px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 0 16px;
+    /* Detached Floating Liquid Glass Thumbnail Dock */
+    .bottom-dock-wrap {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
       z-index: 40;
+      max-width: min(92vw, 960px);
+    }
+
+    .bottom-preview-dock {
+      border-radius: 22px;
+      padding: 8px 10px;
     }
 
     .preview-track {
       display: flex;
-      gap: 12px;
+      gap: 8px;
       overflow-x: auto;
       scrollbar-width: none;
-      padding: 8px 10px;
-      max-width: 1100px;
-      width: 100%;
       align-items: center;
       scroll-behavior: smooth;
     }
@@ -211,29 +203,29 @@
       display: none;
     }
 
-    /* Mỗi item trong dải preview */
     .preview-item {
-      flex: 0 0 82px;
-      height: 64px;
-      border-radius: 10px;
-      background: #18181b;
-      border: 2px solid var(--border);
+      flex: 0 0 88px;
+      height: 50px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1.5px solid rgba(255, 255, 255, 0.14);
       overflow: hidden;
       cursor: pointer;
       position: relative;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      opacity: 0.62;
+      transition: opacity 0.18s ease, transform 0.18s ease, border-color 0.18s ease;
       flex-shrink: 0;
     }
 
     .preview-item:hover {
-      border-color: #52525b;
-      transform: translateY(-2px);
+      opacity: 0.92;
     }
 
     .preview-item.active {
-      border-color: var(--emerald);
-      box-shadow: 0 0 16px rgba(16, 185, 129, 0.5);
-      transform: scale(1.06);
+      opacity: 1;
+      border-color: rgba(255, 255, 255, 0.92);
+      transform: scale(1.05);
+      box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45);
     }
 
     .preview-item img {
@@ -243,64 +235,67 @@
       display: block;
     }
 
-    .preview-tag {
-      position: absolute;
-      bottom: 2px;
-      right: 2px;
-      background: rgba(0, 0, 0, 0.82);
-      font-size: 0.65rem;
-      font-weight: 700;
-      padding: 1px 5px;
-      border-radius: 4px;
-      color: #e4e4e7;
-    }
-
     @media (max-width: 640px) {
-      .bottom-preview-dock {
-        height: 84px;
-      }
-      .preview-item {
-        flex: 0 0 70px;
-        height: 54px;
+      .slide-item {
+        padding: 112px 14px 108px 14px;
       }
       .optical-image-box {
-        max-width: 96vw;
+        width: 94vw;
       }
-      .slide-item {
-        padding: 58px 12px 18px 12px;
+      .preview-item {
+        flex: 0 0 72px;
+        height: 41px;
       }
     }
   </style>
 </head>
 <body>
 
-  <!-- Floating Minimal HUD: Chỉ hiển thị tên ảnh đang ngắm, hoàn toàn không có button -->
+  <!-- SVG Optical Refraction Filter -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="liquid-glass-refract" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
+
+  <div class="ambient-backdrop" id="ambient-bg"></div>
+
   <div class="top-floating-hud">
-    <div class="info-pill">
-      <span class="status-dot"></span>
-      <span class="pill-title" id="pill-title">Target #0 • Dinh Độc Lập</span>
-      <span class="pill-sub" id="pill-sub">📍 TP. Hồ Chí Minh</span>
+    <div class="info-pill liquid-glass liquid-glass-lens">
+      <span class="lg-dot" id="status-dot" style="background: var(--lg-north);"></span>
+      <span class="pill-title" id="pill-title">Đang tải địa điểm</span>
+      <span class="pill-sep"></span>
+      <span class="pill-sub" id="pill-sub">16:9</span>
+    </div>
+    <div class="region-filter-bar liquid-glass">
+      <button class="region-chip active" onclick="filterRegion('ALL', this)">Tất cả</button>
+      <button class="region-chip" onclick="filterRegion('Miền Bắc', this)">Miền Bắc</button>
+      <button class="region-chip" onclick="filterRegion('Miền Trung', this)">Miền Trung</button>
+      <button class="region-chip" onclick="filterRegion('Miền Nam', this)">Miền Nam</button>
     </div>
   </div>
 
-  <!-- VÙNG ẢNH FULL VIEWPORT: CUỘN QUA LẠI BẰNG CHUỘT / TOUCH / PHÍM MŨI TÊN -->
   <div class="gallery-slider" id="slider"></div>
 
-  <!-- DẢI PREVIEW LIST ẢNH BÊN DƯỚI -->
-  <div class="bottom-preview-dock">
-    <div class="preview-track" id="preview-track"></div>
+  <div class="bottom-dock-wrap">
+    <div class="bottom-preview-dock liquid-glass liquid-glass-lens">
+      <div class="preview-track" id="preview-track"></div>
+    </div>
   </div>
 
   <script>
-    // Dữ liệu 10 mục tiêu chuẩn xác 100% khớp với targets.mind
-    const TARGETS = [
-      { id: 0, name: "Phố Cổ Hội An", city: "Quảng Nam", src: "assets/card-hoian.jpg" },
-      { id: 1, name: "Dinh Độc Lập", city: "TP. Hồ Chí Minh", src: "assets/card-dinhdoclap.jpg" },
-      { id: 2, name: "Chợ Bến Thành", city: "TP. Hồ Chí Minh", src: "assets/card-benthanh.jpg" },
-      { id: 3, name: "Hồ Hoàn Kiếm & Tháp Rùa", city: "Hà Nội", src: "assets/card-hanoi.jpg" },
-      { id: 4, name: "Vịnh Hạ Long", city: "Quảng Ninh", src: "assets/card-halong.jpg" }
-    ];
+    const REGION_DOT = {
+      'Miền Bắc': '#6ee7b7',
+      'Miền Trung': '#fcd34d',
+      'Miền Nam': '#7dd3fc'
+    };
 
+    let allTargets = [];
+    let filteredTargets = [];
     let currentIndex = 0;
     let isClickScrolling = false;
     let scrollTimeout = null;
@@ -309,83 +304,103 @@
     const previewTrack = document.getElementById('preview-track');
     const pillTitle = document.getElementById('pill-title');
     const pillSub = document.getElementById('pill-sub');
+    const statusDot = document.getElementById('status-dot');
+    const ambientBg = document.getElementById('ambient-bg');
 
-    // 1. Tạo các Slide ảnh Full với Khung Định Vị Quang Học AR
+    async function loadTargets() {
+      let data = {};
+      try {
+        const res = await fetch('/api/locations');
+        if (res.ok) data = await res.json();
+      } catch (e) {}
+      if (!data || Object.keys(data).length === 0) {
+        if (typeof LOCATIONS_DATA !== 'undefined') data = LOCATIONS_DATA;
+      }
+      allTargets = Object.values(data).sort((a, b) => (a.stt || a.id) - (b.stt || b.id));
+      filteredTargets = allTargets.slice();
+      renderSlides();
+      renderPreviewList();
+      if (filteredTargets.length > 0) updateHUD(0);
+    }
+
+    function filterRegion(region, btn) {
+      document.querySelectorAll('.region-chip').forEach((c) => c.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      filteredTargets = region === 'ALL'
+        ? allTargets.slice()
+        : allTargets.filter((t) => t.region === region);
+      currentIndex = 0;
+      renderSlides();
+      renderPreviewList();
+      slider.scrollLeft = 0;
+      if (filteredTargets.length > 0) updateHUD(0);
+    }
+
     function renderSlides() {
       slider.innerHTML = '';
-      TARGETS.forEach((item, idx) => {
+      filteredTargets.forEach((item, idx) => {
+        const imgSrc = item.image_url || item.imageUrl || 'assets/locations/loc-00.jpg';
         const slide = document.createElement('div');
         slide.className = 'slide-item';
         slide.id = `slide-${idx}`;
         slide.innerHTML = `
           <div class="optical-image-box">
-            <img src="${item.src}" alt="${item.name}">
-            <div class="ar-bracket tl"></div>
-            <div class="ar-bracket tr"></div>
-            <div class="ar-bracket bl"></div>
-            <div class="ar-bracket br"></div>
+            <img src="${imgSrc}" alt="${item.name}">
           </div>
         `;
         slider.appendChild(slide);
       });
     }
 
-    // 2. Tạo Preview List ảnh bên dưới
     function renderPreviewList() {
       previewTrack.innerHTML = '';
-      TARGETS.forEach((item, idx) => {
+      filteredTargets.forEach((item, idx) => {
+        const imgSrc = item.image_url || item.imageUrl || 'assets/locations/loc-00.jpg';
         const thumb = document.createElement('div');
         thumb.className = `preview-item ${idx === currentIndex ? 'active' : ''}`;
         thumb.id = `thumb-${idx}`;
+        thumb.title = item.name;
         thumb.onclick = () => selectIndex(idx);
-        thumb.innerHTML = `
-          <img src="${item.src}" alt="${item.name}">
-          <span class="preview-tag">#${item.id}</span>
-        `;
+        thumb.innerHTML = `<img src="${imgSrc}" alt="${item.name}">`;
         previewTrack.appendChild(thumb);
       });
     }
 
-    // 3. Cập nhật trạng thái hiển thị
     function updateHUD(idx) {
       currentIndex = idx;
-      const t = TARGETS[currentIndex];
+      const t = filteredTargets[currentIndex];
       if (t) {
-        pillTitle.textContent = `Target #${t.id} • ${t.name}`;
-        pillSub.textContent = `📍 ${t.city}`;
+        const color = REGION_DOT[t.region] || '#6ee7b7';
+        statusDot.style.background = color;
+        pillTitle.textContent = t.name;
+        pillSub.textContent = t.province || t.city || 'Việt Nam';
+        const imgSrc = t.image_url || t.imageUrl || '';
+        if (imgSrc && ambientBg) {
+          ambientBg.style.backgroundImage = `url('${imgSrc}')`;
+        }
       }
-
-      // Highlight thumbnail tương ứng
-      const thumbs = previewTrack.querySelectorAll('.preview-item');
-      thumbs.forEach((th, i) => {
+      previewTrack.querySelectorAll('.preview-item').forEach((th, i) => {
         th.classList.toggle('active', i === currentIndex);
       });
-
-      // Cuộn thumbnail active vào giữa dải preview
       const activeThumb = document.getElementById(`thumb-${currentIndex}`);
       if (activeThumb) {
         activeThumb.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'center' });
       }
     }
 
-    // 4. Chọn ảnh khi click vào thumbnail
     function selectIndex(idx) {
-      if (idx < 0) idx = 0;
-      if (idx >= TARGETS.length) idx = TARGETS.length - 1;
+      if (filteredTargets.length === 0) return;
+      idx = Math.max(0, Math.min(idx, filteredTargets.length - 1));
       currentIndex = idx;
       updateHUD(idx);
-
       const targetSlide = document.getElementById(`slide-${idx}`);
       if (targetSlide) {
         isClickScrolling = true;
         targetSlide.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-        setTimeout(() => {
-          isClickScrolling = false;
-        }, 450);
+        setTimeout(() => { isClickScrolling = false; }, 450);
       }
     }
 
-    // 5. Lắng nghe sự kiện cuộn qua lại trên Slider
     slider.addEventListener('scroll', () => {
       if (isClickScrolling) return;
       clearTimeout(scrollTimeout);
@@ -393,14 +408,13 @@
         const itemWidth = slider.clientWidth;
         if (itemWidth > 0) {
           const newIdx = Math.round(slider.scrollLeft / itemWidth);
-          if (newIdx !== currentIndex && newIdx >= 0 && newIdx < TARGETS.length) {
+          if (newIdx !== currentIndex && newIdx >= 0 && newIdx < filteredTargets.length) {
             updateHUD(newIdx);
           }
         }
       }, 40);
     }, { passive: true });
 
-    // 6. Chuyển đổi con lăn chuột dọc thành cuộn ngang tự nhiên trên Desktop
     slider.addEventListener('wheel', (e) => {
       if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         slider.scrollLeft += e.deltaY;
@@ -408,19 +422,13 @@
       }
     }, { passive: false });
 
-    // 7. Lắng nghe phím mũi tên trái / phải trên bàn phím
     document.addEventListener('keydown', (e) => {
-      if (e.key === 'ArrowRight') {
-        selectIndex((currentIndex + 1) % TARGETS.length);
-      } else if (e.key === 'ArrowLeft') {
-        selectIndex((currentIndex - 1 + TARGETS.length) % TARGETS.length);
-      }
+      if (filteredTargets.length === 0) return;
+      if (e.key === 'ArrowRight') selectIndex((currentIndex + 1) % filteredTargets.length);
+      else if (e.key === 'ArrowLeft') selectIndex((currentIndex - 1 + filteredTargets.length) % filteredTargets.length);
     });
 
-    // Khởi tạo
-    renderSlides();
-    renderPreviewList();
-    updateHUD(0);
+    loadTargets();
   </script>
 </body>
 </html>

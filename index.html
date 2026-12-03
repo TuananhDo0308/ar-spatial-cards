@@ -27,8 +27,9 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Stylesheet Hệ thống (Shadcn Dark & VisionOS) -->
+  <!-- Stylesheet Hệ thống (Liquid Glass) -->
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/liquid-glass.css">
 
   <!-- Dữ liệu địa điểm fallback -->
   <script src="data/locations.js"></script>
@@ -39,42 +40,90 @@
 </head>
 <body>
 
-  <!-- Camera View Hoàn Toàn Thuần Túy: Không khung ngắm, không text trên cùng -->
-  <div class="ui-layer"></div>
+  <!-- SVG Optical Refraction Filter cho Liquid Glass (Chromium) -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="liquid-glass-refract" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
 
-  <!-- Fullscreen Modal Phóng To (VisionOS Shared-Element Spring Curve) -->
+  <!-- Liquid Glass Loading Overlay với % tiến trình thực tế -->
+  <div class="ar-loader-overlay" id="ar-loader-overlay">
+    <div class="ar-loader-card liquid-glass-readable">
+      <div class="ar-loader-top">
+        <span class="ar-loader-title">Đang khởi tạo AR</span>
+        <span class="ar-loader-pct" id="ar-loader-pct">8%</span>
+      </div>
+      <div class="ar-loader-track">
+        <div class="ar-loader-fill" id="ar-loader-fill" style="width: 8%;"></div>
+      </div>
+      <div class="ar-loader-stage" id="ar-loader-stage">Đang tải dữ liệu địa điểm...</div>
+    </div>
+  </div>
+
+  <!-- Camera View Thuần Túy + Logo TuananhDo Liquid Glass góc dưới trái + Video Loading Pill -->
+  <div class="ui-layer">
+    <div class="video-loading-pill liquid-glass lg-fixed" id="video-loading-pill">
+      <span class="video-loader-spinner"></span>
+      <span id="video-loading-text">Đang tải video...</span>
+    </div>
+
+    <div class="brand-logo-pill liquid-glass lg-fixed" id="ar-brand-logo" title="TuananhDo">
+      <span class="brand-dot"></span>
+      <span class="brand-text">TuananhDo</span>
+    </div>
+  </div>
+
+  <!-- Fullscreen Modal Liquid Glass -->
   <div class="fullscreen-modal" id="fullscreen-modal">
-    <div class="fullscreen-card" id="fullscreen-card">
-      <button class="btn-close-modal" id="btn-close-modal" aria-label="Đóng">✕</button>
-      <img src="assets/card-hoian.jpg" class="modal-hero-img" id="modal-img" alt="Địa điểm">
+    <div class="fullscreen-card liquid-glass-readable" id="fullscreen-card">
+      <button class="btn-close-modal liquid-glass lg-abs" id="btn-close-modal" aria-label="Đóng">✕</button>
+      <div class="modal-hero-wrap">
+        <img src="assets/locations/loc-00.jpg" class="modal-hero-img modal-hero-16-9" id="modal-img" alt="Địa điểm">
+        <div class="modal-hero-fade"></div>
+      </div>
 
       <div class="modal-body">
         <div class="modal-content-animated">
           <div class="modal-top-meta">
-            <span class="badge-pill badge-emerald" id="modal-badge">
-              <span style="font-size:9px;">●</span> Di tích
-            </span>
-            <span style="font-size:0.85rem; color:#fbbf24; font-weight:700;" id="modal-rating">4.8 ★</span>
+            <span class="lg-region-pill" id="modal-badge">Miền Bắc</span>
+            <span class="modal-city-inline" id="modal-city">Hà Nội</span>
           </div>
 
-          <h2 class="modal-title" id="modal-title">Tên địa danh</h2>
-          <div class="modal-city" id="modal-city">📍 Thành phố</div>
+          <h2 class="modal-title" id="modal-title">Tên địa điểm</h2>
 
-          <p class="modal-desc" id="modal-desc">
-            Mô tả chi tiết địa điểm...
-          </p>
-
-          <div style="font-size:0.85rem; font-weight:700; color:#fff; margin-bottom:8px;">Điểm nổi bật:</div>
-          <div id="modal-highlights"></div>
-
-          <div class="meta-box">
-            <div>⏰ <strong>Giờ mở cửa:</strong> <span id="modal-hours">08:00 - 16:30</span></div>
-            <div>🎟️ <strong>Giá vé:</strong> <span id="modal-ticket">65.000 VNĐ</span></div>
+          <div class="lg-editorial-block">
+            <div class="lg-editorial-label">Mô tả</div>
+            <p class="modal-desc" id="modal-desc" style="margin-bottom:0;">
+              Đang cập nhật mô tả.
+            </p>
           </div>
 
-          <div style="margin-top: 20px;">
-            <a class="btn btn-default" style="width: 100%;" id="btn-modal-map" target="_blank" rel="noopener noreferrer">
-              <span>🗺️</span> <span>Chỉ Đường Google Maps</span>
+          <div class="lg-editorial-block" id="modal-history-section">
+            <div class="lg-editorial-label">Lịch sử</div>
+            <p class="modal-desc" id="modal-history" style="margin-bottom:0;"></p>
+          </div>
+
+          <div class="lg-editorial-block" id="modal-fact-section">
+            <div class="lg-editorial-label">Sự thật thú vị</div>
+            <p class="modal-desc" id="modal-fact" style="margin-bottom:0;"></p>
+          </div>
+
+          <div class="lg-editorial-block" id="modal-note-section" style="display:none;">
+            <div class="lg-editorial-label">Tham khảo</div>
+            <div id="modal-note" class="modal-note-text"></div>
+          </div>
+
+          <div class="modal-actions-grid">
+            <a class="lg-pill-btn" id="btn-modal-video" target="_blank" rel="noopener noreferrer" style="display:none;">
+              Xem video
+            </a>
+            <a class="lg-pill-btn primary" id="btn-modal-map" target="_blank" rel="noopener noreferrer">
+              Chỉ đường
             </a>
           </div>
         </div>
@@ -82,28 +131,13 @@
     </div>
   </div>
 
-  <!-- 15 Dynamic Off-screen Texture Canvases (5 địa danh x 3 thẻ - Tuyệt đối ẩn khỏi DOM) -->
-  <div class="offscreen-canvas-container" style="display: none !important;">
-    <canvas id="canvas-top-0" width="960" height="220"></canvas>
-    <canvas id="canvas-left-0" width="520" height="760"></canvas>
-    <canvas id="canvas-right-0" width="520" height="760"></canvas>
-    <canvas id="canvas-top-1" width="960" height="220"></canvas>
-    <canvas id="canvas-left-1" width="520" height="760"></canvas>
-    <canvas id="canvas-right-1" width="520" height="760"></canvas>
-    <canvas id="canvas-top-2" width="960" height="220"></canvas>
-    <canvas id="canvas-left-2" width="520" height="760"></canvas>
-    <canvas id="canvas-right-2" width="520" height="760"></canvas>
-    <canvas id="canvas-top-3" width="960" height="220"></canvas>
-    <canvas id="canvas-left-3" width="520" height="760"></canvas>
-    <canvas id="canvas-right-3" width="520" height="760"></canvas>
-    <canvas id="canvas-top-4" width="960" height="220"></canvas>
-    <canvas id="canvas-left-4" width="520" height="760"></canvas>
-    <canvas id="canvas-right-4" width="520" height="760"></canvas>
-  </div>
+  <!-- Off-screen Texture Canvases (hỗ trợ động toàn bộ 19 địa điểm trong sheet) -->
+  <div class="offscreen-canvas-container" id="offscreen-canvas-container" style="display: none !important;"></div>
 
-  <!-- AR Scene A-Frame (Zero-Parallax, bám chặt theo ảnh như Stories AR) -->
+  <!-- AR Scene A-Frame (Zero-Parallax, hỗ trợ động toàn bộ 19 mục tiêu 16:9 từ Sheet ANLS 2026) -->
   <div class="ar-viewport">
     <a-scene
+      id="ar-scene"
       xrextras-gesture-detector
       renderer="colorManagement: true, physicallyCorrectLights"
       xrweb="disableWorldTracking: true"
@@ -111,14 +145,7 @@
       device-orientation-permission-ui="enabled: false"
       embedded
     >
-      <!-- Assets Videos: preload='auto', video đã được crop chuẩn vuông 1:1 (720x720) -->
-      <a-assets timeout="2000">
-        <video id="video-0" src="assets/videos/HoiAn.mp4" preload="auto" loop crossorigin="anonymous" playsinline webkit-playsinline muted></video>
-        <video id="video-1" src="assets/videos/DinhDocLap.mp4" preload="auto" loop crossorigin="anonymous" playsinline webkit-playsinline muted></video>
-        <video id="video-2" src="assets/videos/ChoBenThanh.mp4" preload="auto" loop crossorigin="anonymous" playsinline webkit-playsinline muted></video>
-        <video id="video-3" src="assets/videos/HoHoanKiem.mp4" preload="auto" loop crossorigin="anonymous" playsinline webkit-playsinline muted></video>
-        <video id="video-4" src="assets/videos/VinhHaLong.mp4" preload="auto" loop crossorigin="anonymous" playsinline webkit-playsinline muted></video>
-      </a-assets>
+      <a-assets id="ar-assets" timeout="2000"></a-assets>
 
       <!-- Camera -->
       <a-camera
@@ -128,83 +155,129 @@
         cursor="fuse: false; rayOrigin: mouse;"
         raycaster="near: 0.05; far: 50; interval: 60; objects: .clickable;"
       ></a-camera>
-
-      <!-- ================= TARGET 0: PHỐ CỔ HỘI AN (VUÔNG 1:1 - 720x720) ================= -->
-      <xrextras-named-image-target name="target-0" id="target-entity-0">
-        <a-entity id="spatial-group-0" position="0 0 0.005" rotation="0 0 0" scale="0 0 0">
-          <a-plane id="target-frame-0" class="clickable" position="0 0 0.001" width="1.0" height="1.0" material="opacity: 0.001; transparent: true"></a-plane>
-          <!-- Video vuông 1:1 tràn viền, ban đầu visible=false để KHÔNG BAO GIỜ hiện màn đen che hình ngoài đời -->
-          <a-plane id="target-video-0" class="clickable" src="#video-0" position="0 0 0.002" width="1.02" height="1.02" visible="false" material="transparent: true; opacity: 0.0; roughness: 0.2;"></a-plane>
-          <!-- Thanh Top Bar: Thả nổi 3D phía trên (Y=0.65, Z=0.035), nghiêng nhẹ 6 độ -->
-          <a-plane id="bar-top-0" class="clickable" src="#canvas-top-0" position="0 0.65 0.035" rotation="6 0 0" width="0.96" height="0.22" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Trái: Cánh cong 3D VisionOS góc 14 độ, nổi hẳn phía trước (Z=0.045) -->
-          <a-plane id="card-left-0" class="clickable" src="#canvas-left-0" position="-0.78 0 0.045" rotation="0 14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Phải: Cánh cong 3D VisionOS góc -14 độ, ôm trọn không gian thẻ AR -->
-          <a-plane id="card-right-0" class="clickable" src="#canvas-right-0" position="0.78 0 0.045" rotation="0 -14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-        </a-entity>
-      </xrextras-named-image-target>
-
-      <!-- ================= TARGET 1: DINH ĐỘC LẬP (VUÔNG 1:1 - 720x720) ================= -->
-      <xrextras-named-image-target name="target-1" id="target-entity-1">
-        <a-entity id="spatial-group-1" position="0 0 0.005" rotation="0 0 0" scale="0 0 0">
-          <a-plane id="target-frame-1" class="clickable" position="0 0 0.001" width="1.0" height="1.0" material="opacity: 0.001; transparent: true"></a-plane>
-          <!-- Video vuông 1:1 tràn viền, ban đầu visible=false để KHÔNG BAO GIỜ hiện màn đen che hình ngoài đời -->
-          <a-plane id="target-video-1" class="clickable" src="#video-1" position="0 0 0.002" width="1.02" height="1.02" visible="false" material="transparent: true; opacity: 0.0; roughness: 0.2;"></a-plane>
-          <!-- Thanh Top Bar: Thả nổi 3D phía trên (Y=0.65, Z=0.035), nghiêng nhẹ 6 độ -->
-          <a-plane id="bar-top-1" class="clickable" src="#canvas-top-1" position="0 0.65 0.035" rotation="6 0 0" width="0.96" height="0.22" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Trái: Cánh cong 3D VisionOS góc 14 độ, nổi hẳn phía trước (Z=0.045) -->
-          <a-plane id="card-left-1" class="clickable" src="#canvas-left-1" position="-0.78 0 0.045" rotation="0 14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Phải: Cánh cong 3D VisionOS góc -14 độ, ôm trọn không gian thẻ AR -->
-          <a-plane id="card-right-1" class="clickable" src="#canvas-right-1" position="0.78 0 0.045" rotation="0 -14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-        </a-entity>
-      </xrextras-named-image-target>
-
-      <!-- ================= TARGET 2: CHỢ BẾN THÀNH (VUÔNG 1:1 - 720x720) ================= -->
-      <xrextras-named-image-target name="target-2" id="target-entity-2">
-        <a-entity id="spatial-group-2" position="0 0 0.005" rotation="0 0 0" scale="0 0 0">
-          <a-plane id="target-frame-2" class="clickable" position="0 0 0.001" width="1.0" height="1.0" material="opacity: 0.001; transparent: true"></a-plane>
-          <!-- Video vuông 1:1 tràn viền, ban đầu visible=false để KHÔNG BAO GIỜ hiện màn đen che hình ngoài đời -->
-          <a-plane id="target-video-2" class="clickable" src="#video-2" position="0 0 0.002" width="1.02" height="1.02" visible="false" material="transparent: true; opacity: 0.0; roughness: 0.2;"></a-plane>
-          <!-- Thanh Top Bar: Thả nổi 3D phía trên (Y=0.65, Z=0.035), nghiêng nhẹ 6 độ -->
-          <a-plane id="bar-top-2" class="clickable" src="#canvas-top-2" position="0 0.65 0.035" rotation="6 0 0" width="0.96" height="0.22" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Trái: Cánh cong 3D VisionOS góc 14 độ, nổi hẳn phía trước (Z=0.045) -->
-          <a-plane id="card-left-2" class="clickable" src="#canvas-left-2" position="-0.78 0 0.045" rotation="0 14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Phải: Cánh cong 3D VisionOS góc -14 độ, ôm trọn không gian thẻ AR -->
-          <a-plane id="card-right-2" class="clickable" src="#canvas-right-2" position="0.78 0 0.045" rotation="0 -14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-        </a-entity>
-      </xrextras-named-image-target>
-
-      <!-- ================= TARGET 3: HỒ HOÀN KIẾM & THÁP RÙA (VUÔNG 1:1 - 720x720) ================= -->
-      <xrextras-named-image-target name="target-3" id="target-entity-3">
-        <a-entity id="spatial-group-3" position="0 0 0.005" rotation="0 0 0" scale="0 0 0">
-          <a-plane id="target-frame-3" class="clickable" position="0 0 0.001" width="1.0" height="1.0" material="opacity: 0.001; transparent: true"></a-plane>
-          <!-- Video vuông 1:1 tràn viền, ban đầu visible=false để KHÔNG BAO GIỜ hiện màn đen che hình ngoài đời -->
-          <a-plane id="target-video-3" class="clickable" src="#video-3" position="0 0 0.002" width="1.02" height="1.02" visible="false" material="transparent: true; opacity: 0.0; roughness: 0.2;"></a-plane>
-          <!-- Thanh Top Bar: Thả nổi 3D phía trên (Y=0.65, Z=0.035), nghiêng nhẹ 6 độ -->
-          <a-plane id="bar-top-3" class="clickable" src="#canvas-top-3" position="0 0.65 0.035" rotation="6 0 0" width="0.96" height="0.22" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Trái: Cánh cong 3D VisionOS góc 14 độ, nổi hẳn phía trước (Z=0.045) -->
-          <a-plane id="card-left-3" class="clickable" src="#canvas-left-3" position="-0.78 0 0.045" rotation="0 14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Phải: Cánh cong 3D VisionOS góc -14 độ, ôm trọn không gian thẻ AR -->
-          <a-plane id="card-right-3" class="clickable" src="#canvas-right-3" position="0.78 0 0.045" rotation="0 -14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-        </a-entity>
-      </xrextras-named-image-target>
-
-      <!-- ================= TARGET 4: VỊNH HẠ LONG (VUÔNG 1:1 - 720x720) ================= -->
-      <xrextras-named-image-target name="target-4" id="target-entity-4">
-        <a-entity id="spatial-group-4" position="0 0 0.005" rotation="0 0 0" scale="0 0 0">
-          <a-plane id="target-frame-4" class="clickable" position="0 0 0.001" width="1.0" height="1.0" material="opacity: 0.001; transparent: true"></a-plane>
-          <!-- Video vuông 1:1 tràn viền, ban đầu visible=false để KHÔNG BAO GIỜ hiện màn đen che hình ngoài đời -->
-          <a-plane id="target-video-4" class="clickable" src="#video-4" position="0 0 0.002" width="1.02" height="1.02" visible="false" material="transparent: true; opacity: 0.0; roughness: 0.2;"></a-plane>
-          <!-- Thanh Top Bar: Thả nổi 3D phía trên (Y=0.65, Z=0.035), nghiêng nhẹ 6 độ -->
-          <a-plane id="bar-top-4" class="clickable" src="#canvas-top-4" position="0 0.65 0.035" rotation="6 0 0" width="0.96" height="0.22" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Trái: Cánh cong 3D VisionOS góc 14 độ, nổi hẳn phía trước (Z=0.045) -->
-          <a-plane id="card-left-4" class="clickable" src="#canvas-left-4" position="-0.78 0 0.045" rotation="0 14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-          <!-- Thẻ Phải: Cánh cong 3D VisionOS góc -14 độ, ôm trọn không gian thẻ AR -->
-          <a-plane id="card-right-4" class="clickable" src="#canvas-right-4" position="0.78 0 0.045" rotation="0 -14 0" width="0.44" height="0.64" material="transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;"></a-plane>
-        </a-entity>
-      </xrextras-named-image-target>
     </a-scene>
   </div>
+
+  <!-- Tự động dựng 19 cụm Canvas + Video Assets + 19 Target AR 16:9 trước khi A-Frame & 8th Wall khởi tạo -->
+  <script>
+    (function bootstrapARTargets() {
+      const locs = typeof LOCATIONS_DATA !== 'undefined' ? LOCATIONS_DATA : {};
+      const TOTAL_SLOTS = Math.max(19, Object.keys(locs).length);
+      const canvasContainer = document.getElementById('offscreen-canvas-container');
+      const assetsEl = document.getElementById('ar-assets');
+      const sceneEl = document.getElementById('ar-scene');
+      if (!canvasContainer || !sceneEl) return;
+
+      for (let i = 0; i < TOTAL_SLOTS; i++) {
+        const loc = locs[String(i)] || locs[i] || null;
+
+        // Nạp thẻ <video> 16:9 với preload="none" để không làm nghẽn mạng điện thoại lúc khởi động
+        let hasVideo = false;
+        if (assetsEl && loc && (loc.video_url || loc.videoUrl)) {
+          const vidEl = document.createElement('video');
+          vidEl.id = 'video-' + i;
+          vidEl.src = loc.video_url || loc.videoUrl;
+          vidEl.setAttribute('preload', 'none');
+          vidEl.setAttribute('loop', '');
+          vidEl.setAttribute('crossorigin', 'anonymous');
+          vidEl.setAttribute('playsinline', '');
+          vidEl.setAttribute('webkit-playsinline', '');
+          vidEl.muted = true;
+          vidEl.setAttribute('muted', '');
+          assetsEl.appendChild(vidEl);
+          hasVideo = true;
+        }
+
+        // 3 Offscreen Canvases cho mỗi mục tiêu
+        const cTop = document.createElement('canvas');
+        cTop.id = 'canvas-top-' + i;
+        cTop.width = 960;
+        cTop.height = 220;
+        canvasContainer.appendChild(cTop);
+
+        const cLeft = document.createElement('canvas');
+        cLeft.id = 'canvas-left-' + i;
+        cLeft.width = 520;
+        cLeft.height = 760;
+        canvasContainer.appendChild(cLeft);
+
+        const cRight = document.createElement('canvas');
+        cRight.id = 'canvas-right-' + i;
+        cRight.width = 520;
+        cRight.height = 760;
+        canvasContainer.appendChild(cRight);
+
+        // Target Entity chuẩn 16:9 (1.0 x 0.5625), sẽ tự động điều chỉnh nếu target thực tế là 1:1 hoặc 4:3
+        const target = document.createElement('xrextras-named-image-target');
+        target.setAttribute('name', 'target-' + i);
+        target.id = 'target-entity-' + i;
+
+        const group = document.createElement('a-entity');
+        group.id = 'spatial-group-' + i;
+        group.setAttribute('position', '0 0 0.005');
+        group.setAttribute('rotation', '0 0 -90');
+        group.setAttribute('scale', '0 0 0');
+
+        const frame = document.createElement('a-plane');
+        frame.id = 'target-frame-' + i;
+        frame.className = 'clickable';
+        frame.setAttribute('position', '0 0 0.001');
+        frame.setAttribute('width', '1.0');
+        frame.setAttribute('height', '0.5625');
+        frame.setAttribute('material', 'opacity: 0.001; transparent: true');
+        group.appendChild(frame);
+
+        const vidPlane = document.createElement('a-plane');
+        vidPlane.id = 'target-video-' + i;
+        vidPlane.className = 'clickable';
+        if (hasVideo) {
+          vidPlane.setAttribute('src', '#video-' + i);
+        }
+        vidPlane.setAttribute('position', '0 0 0.002');
+        vidPlane.setAttribute('width', '1.02');
+        vidPlane.setAttribute('height', '0.574');
+        vidPlane.setAttribute('visible', 'false');
+        vidPlane.setAttribute('material', 'transparent: true; opacity: 0.0; roughness: 0.2;');
+        group.appendChild(vidPlane);
+
+        const barTop = document.createElement('a-plane');
+        barTop.id = 'bar-top-' + i;
+        barTop.className = 'clickable';
+        barTop.setAttribute('src', '#canvas-top-' + i);
+        barTop.setAttribute('position', '0 0.44 0.035');
+        barTop.setAttribute('rotation', '6 0 0');
+        barTop.setAttribute('width', '0.98');
+        barTop.setAttribute('height', '0.225');
+        barTop.setAttribute('material', 'transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;');
+        group.appendChild(barTop);
+
+        const cardLeft = document.createElement('a-plane');
+        cardLeft.id = 'card-left-' + i;
+        cardLeft.className = 'clickable';
+        cardLeft.setAttribute('src', '#canvas-left-' + i);
+        cardLeft.setAttribute('position', '-0.78 0 0.045');
+        cardLeft.setAttribute('rotation', '0 14 0');
+        cardLeft.setAttribute('width', '0.44');
+        cardLeft.setAttribute('height', '0.64');
+        cardLeft.setAttribute('material', 'transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;');
+        group.appendChild(cardLeft);
+
+        const cardRight = document.createElement('a-plane');
+        cardRight.id = 'card-right-' + i;
+        cardRight.className = 'clickable';
+        cardRight.setAttribute('src', '#canvas-right-' + i);
+        cardRight.setAttribute('position', '0.78 0 0.045');
+        cardRight.setAttribute('rotation', '0 -14 0');
+        cardRight.setAttribute('width', '0.44');
+        cardRight.setAttribute('height', '0.64');
+        cardRight.setAttribute('material', 'transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;');
+        group.appendChild(cardRight);
+
+        target.appendChild(group);
+        sceneEl.appendChild(target);
+      }
+    })();
+  </script>
 
 </body>
 </html>

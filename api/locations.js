@@ -9,9 +9,19 @@ module.exports = (req, res) => {
     return res.status(200).end();
   }
 
-  const { id } = req.query || {};
+  const { id, region } = req.query || {};
   if (id !== undefined && locationsData[id]) {
     return res.status(200).json(locationsData[id]);
+  }
+
+  if (region) {
+    const filtered = {};
+    Object.keys(locationsData).forEach((k) => {
+      if (locationsData[k].region === region) {
+        filtered[k] = locationsData[k];
+      }
+    });
+    return res.status(200).json(filtered);
   }
 
   return res.status(200).json(locationsData);

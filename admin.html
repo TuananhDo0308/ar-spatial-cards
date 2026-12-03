@@ -3,74 +3,60 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Database CMS - Quản Trị Địa Danh WebAR</title>
+  <title>Quản trị nội dung • ANLS 2026 AR</title>
   <link rel="icon" href="data:,">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/liquid-glass.css">
+  <script src="data/locations.js"></script>
   <style>
-    :root {
-      --bg: #09090b;
-      --card: #18181b;
-      --card-hover: #202024;
-      --border: #27272a;
-      --border-subtle: #1f1f23;
-      --text: #f4f4f5;
-      --text-muted: #a1a1aa;
-      --primary: #fafafa;
-      --primary-foreground: #18181b;
-      --emerald: #10b981;
-      --amber: #f59e0b;
-      --cyan: #06b6d4;
-      --danger: #ef4444;
-    }
-
     * {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      font-family: var(--lg-font);
       -webkit-font-smoothing: antialiased;
     }
 
     body {
-      background-color: var(--bg);
-      color: var(--text);
       min-height: 100vh;
-      padding: 32px 24px 60px 24px;
+      background:
+        radial-gradient(60% 45% at 15% 8%, rgba(56, 189, 248, 0.14) 0%, transparent 65%),
+        radial-gradient(50% 45% at 88% 14%, rgba(16, 185, 129, 0.12) 0%, transparent 65%),
+        radial-gradient(60% 50% at 50% 95%, rgba(99, 102, 241, 0.10) 0%, transparent 70%),
+        #050608;
+      background-attachment: fixed;
+      color: var(--lg-ink);
+      padding: 28px 20px 72px 20px;
     }
 
     .container {
-      max-width: 1200px;
+      max-width: 1260px;
       margin: 0 auto;
     }
 
-    /* Top Bar Header */
+    /* Top Header */
     header {
       display: flex;
       justify-content: space-between;
-      align-items: center;
-      margin-bottom: 28px;
-      padding-bottom: 20px;
-      border-bottom: 1px solid var(--border);
+      align-items: flex-end;
+      margin-bottom: 22px;
       flex-wrap: wrap;
       gap: 16px;
     }
 
     .brand-group h1 {
-      font-size: 1.45rem;
-      font-weight: 800;
-      letter-spacing: -0.02em;
+      font-size: 1.65rem;
+      font-weight: 700;
+      letter-spacing: -0.03em;
       color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 10px;
     }
 
     .brand-group p {
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      margin-top: 4px;
+      color: var(--lg-ink-secondary);
+      font-size: 0.86rem;
+      margin-top: 5px;
     }
 
     .header-actions {
@@ -79,146 +65,122 @@
       flex-wrap: wrap;
     }
 
-    /* Shadcn Buttons */
-    .btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      padding: 8px 14px;
-      border-radius: 8px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: all 0.15s ease;
-      border: 1px solid var(--border);
-      background: var(--card);
-      color: var(--text);
-    }
-
-    .btn:hover {
-      background: var(--border);
-      border-color: #3f3f46;
-    }
-
-    .btn-primary {
-      background: var(--primary);
-      color: var(--primary-foreground);
-      border-color: var(--primary);
-    }
-
-    .btn-primary:hover {
-      background: #e4e4e7;
-    }
-
-    .btn-danger {
-      background: rgba(239, 68, 68, 0.1);
-      color: #f87171;
-      border: 1px solid rgba(239, 68, 68, 0.25);
-    }
-
-    .btn-danger:hover {
-      background: rgba(239, 68, 68, 0.2);
-    }
-
-    /* KPI Stats Bar */
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 16px;
-      margin-bottom: 28px;
-    }
-
-    .stat-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 20px;
-    }
-
-    .stat-label {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-    }
-
-    .stat-value {
-      font-size: 1.4rem;
-      font-weight: 800;
-      color: #fff;
-      margin-top: 4px;
+    /* Unified Liquid Glass Telemetry Strip (replaces cliché 4-card KPI grid) */
+    .telemetry-strip {
+      border-radius: 20px;
+      padding: 14px 20px;
+      margin-bottom: 18px;
       display: flex;
       align-items: center;
+      justify-content: space-between;
+      gap: 18px;
+      flex-wrap: wrap;
+    }
+
+    .telemetry-group {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      flex-wrap: wrap;
+    }
+
+    .metric-item {
+      display: flex;
+      align-items: baseline;
       gap: 8px;
     }
 
-    .stat-desc {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      margin-top: 4px;
+    .metric-value {
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: #fff;
     }
 
-    /* Badges */
-    .badge {
+    .metric-label {
+      font-size: 0.8rem;
+      color: var(--lg-ink-secondary);
+    }
+
+    .region-counts {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      font-size: 0.8rem;
+      color: var(--lg-ink-secondary);
+    }
+
+    .region-count-item {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      font-size: 0.72rem;
-      font-weight: 700;
-      padding: 3px 9px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: rgba(255, 255, 255, 0.05);
-      color: var(--text);
+      gap: 6px;
     }
 
-    .badge-emerald {
-      background: rgba(16, 185, 129, 0.12);
-      color: var(--emerald);
-      border-color: rgba(16, 185, 129, 0.3);
-    }
-
-    .badge-amber {
-      background: rgba(245, 158, 11, 0.12);
-      color: var(--amber);
-      border-color: rgba(245, 158, 11, 0.3);
-    }
-
-    .badge-cyan {
-      background: rgba(6, 182, 212, 0.12);
-      color: var(--cyan);
-      border-color: rgba(6, 182, 212, 0.3);
-    }
-
-    /* Shadcn Data Table Container */
-    .table-container {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 14px;
+    /* Main Liquid Glass Sheet */
+    .table-surface {
+      border-radius: 24px;
       overflow: hidden;
-      box-shadow: 0 8px 30px rgba(0, 0, 0, 0.4);
     }
 
-    .table-header-bar {
-      padding: 16px 20px;
-      border-bottom: 1px solid var(--border);
+    .toolbar {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      flex-wrap: wrap;
       gap: 12px;
+      flex-wrap: wrap;
+      padding: 14px 18px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
     }
 
-    .table-title {
-      font-size: 1.05rem;
-      font-weight: 700;
+    .filter-tabs {
+      display: inline-flex;
+      gap: 3px;
+      padding: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+    }
+
+    .tab-btn {
+      padding: 6px 13px;
+      border-radius: 999px;
+      border: none;
+      background: transparent;
+      color: var(--lg-ink-secondary);
+      font-size: 0.78rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.16s ease;
+    }
+
+    .tab-btn:hover {
       color: #fff;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+    }
+
+    .tab-btn.active {
+      background: rgba(255, 255, 255, 0.92);
+      color: #090b10;
+    }
+
+    .search-input {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      color: #fff;
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      min-width: 240px;
+      outline: none;
+      transition: border-color 0.16s ease, background 0.16s ease;
+    }
+
+    .search-input::placeholder {
+      color: var(--lg-ink-muted);
+    }
+
+    .search-input:focus {
+      background: rgba(255, 255, 255, 0.11);
+      border-color: rgba(255, 255, 255, 0.36);
     }
 
     .table-responsive {
@@ -230,60 +192,138 @@
       width: 100%;
       border-collapse: collapse;
       text-align: left;
-      font-size: 0.85rem;
+      font-size: 0.84rem;
     }
 
     th {
-      padding: 12px 18px;
-      background: rgba(255, 255, 255, 0.02);
-      color: var(--text-muted);
+      padding: 12px 16px;
+      color: var(--lg-ink-muted);
       font-weight: 600;
       font-size: 0.76rem;
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
-      border-bottom: 1px solid var(--border);
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09);
       white-space: nowrap;
     }
 
     td {
-      padding: 14px 18px;
-      border-bottom: 1px solid var(--border);
-      color: var(--text);
+      padding: 14px 16px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.07);
       vertical-align: middle;
     }
 
-    tr:last-child td {
+    tbody tr {
+      transition: background 0.15s ease;
+    }
+
+    tbody tr:hover {
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    tbody tr:last-child td {
       border-bottom: none;
     }
 
-    tr:hover td {
-      background: rgba(255, 255, 255, 0.02);
-    }
-
-    .thumb-cell {
-      width: 60px;
-      height: 60px;
-      border-radius: 8px;
+    .thumb-16-9 {
+      width: 92px;
+      height: 52px;
+      border-radius: 10px;
       object-fit: cover;
-      background: #000;
-      border: 1px solid var(--border);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: #090b10;
       display: block;
     }
 
-    /* Modal Sửa Địa Danh (Shadcn Dialog) */
+    .place-name {
+      font-weight: 600;
+      font-size: 0.9rem;
+      color: #fff;
+      letter-spacing: -0.01em;
+    }
+
+    .place-meta {
+      font-size: 0.76rem;
+      color: var(--lg-ink-secondary);
+      margin-top: 2px;
+    }
+
+    .excerpt {
+      font-size: 0.77rem;
+      color: var(--lg-ink-muted);
+      max-width: 310px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .status-pills {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .status-tag {
+      font-size: 0.73rem;
+      font-weight: 500;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(248, 250, 252, 0.88);
+    }
+
+    .status-tag.missing {
+      background: rgba(251, 191, 36, 0.10);
+      border-color: rgba(251, 191, 36, 0.28);
+      color: #fde68a;
+    }
+
+    .media-links {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .media-link {
+      font-size: 0.75rem;
+      font-weight: 500;
+      color: rgba(248, 250, 252, 0.86);
+      text-decoration: none;
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      transition: background 0.15s ease;
+    }
+
+    .media-link:hover {
+      background: rgba(255, 255, 255, 0.16);
+    }
+
+    .row-actions {
+      display: flex;
+      justify-content: flex-end;
+      gap: 6px;
+    }
+
+    .action-btn {
+      padding: 6px 12px;
+      font-size: 0.76rem;
+    }
+
+    /* Liquid Glass Modal */
     .modal-backdrop {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: rgba(9, 9, 11, 0.88);
-      backdrop-filter: blur(16px);
-      z-index: 1000;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.62);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
       display: none;
       align-items: center;
       justify-content: center;
-      padding: 20px;
+      z-index: 100;
+      padding: 16px;
     }
 
     .modal-backdrop.active {
@@ -291,210 +331,185 @@
     }
 
     .modal-dialog {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 18px;
       width: 100%;
-      max-width: 680px;
+      max-width: 700px;
       max-height: 90vh;
+      border-radius: 26px;
       display: flex;
       flex-direction: column;
-      box-shadow: 0 25px 60px rgba(0, 0, 0, 0.85);
-      position: relative;
       overflow: hidden;
-      animation: modalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-    }
-
-    @keyframes modalIn {
-      from { opacity: 0; transform: scale(0.96) translateY(8px); }
-      to { opacity: 1; transform: scale(1) translateY(0); }
     }
 
     .modal-header {
-      padding: 18px 24px;
-      border-bottom: 1px solid var(--border);
+      padding: 18px 22px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.10);
       display: flex;
       justify-content: space-between;
       align-items: center;
     }
 
     .modal-header h3 {
-      font-size: 1.15rem;
-      font-weight: 700;
-      color: #fff;
+      font-size: 1.05rem;
+      font-weight: 600;
+      letter-spacing: -0.015em;
     }
 
     .btn-close-dialog {
-      background: transparent;
-      border: none;
-      color: var(--text-muted);
-      font-size: 18px;
-      cursor: pointer;
+      background: rgba(255, 255, 255, 0.09);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #fff;
       width: 32px;
       height: 32px;
-      border-radius: 6px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      transition: background 0.15s;
-    }
-
-    .btn-close-dialog:hover {
-      background: rgba(255, 255, 255, 0.08);
-      color: #fff;
+      border-radius: 999px;
+      cursor: pointer;
     }
 
     .modal-body {
-      padding: 24px;
+      padding: 20px 22px;
       overflow-y: auto;
-      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .modal-footer {
+      padding: 14px 22px;
+      border-top: 1px solid rgba(255, 255, 255, 0.10);
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
     }
 
     .form-grid-2 {
       display: grid;
       grid-template-columns: 1fr 1fr;
-      gap: 16px;
+      gap: 12px;
+    }
+
+    .form-grid-3 {
+      display: grid;
+      grid-template-columns: 88px 1fr 1fr;
+      gap: 12px;
+    }
+
+    @media (max-width: 640px) {
+      .form-grid-2, .form-grid-3 {
+        grid-template-columns: 1fr;
+      }
     }
 
     .form-group {
-      margin-bottom: 16px;
-    }
-
-    label {
-      display: block;
-      font-size: 0.8rem;
-      font-weight: 600;
-      margin-bottom: 6px;
-      color: var(--text-muted);
-    }
-
-    input, textarea, select {
-      width: 100%;
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 9px 12px;
-      color: var(--text);
-      font-size: 0.85rem;
-      outline: none;
-      transition: border-color 0.15s, box-shadow 0.15s;
-    }
-
-    input:focus, textarea:focus, select:focus {
-      border-color: #52525b;
-      box-shadow: 0 0 0 1px #52525b;
-    }
-
-    textarea {
-      resize: vertical;
-      min-height: 75px;
-    }
-
-    .modal-footer {
-      padding: 16px 24px;
-      border-top: 1px solid var(--border);
       display: flex;
-      justify-content: flex-end;
-      gap: 10px;
-      background: rgba(24, 24, 27, 0.5);
+      flex-direction: column;
+      gap: 6px;
     }
 
-    /* Toast Notification (Sonner style) */
+    .form-group label {
+      font-size: 0.78rem;
+      font-weight: 500;
+      color: var(--lg-ink-secondary);
+    }
+
+    .form-group input,
+    .form-group select,
+    .form-group textarea {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 12px;
+      color: #fff;
+      padding: 10px 12px;
+      font-size: 0.84rem;
+      outline: none;
+      width: 100%;
+    }
+
+    .form-group select option {
+      background: #0d1017;
+      color: #fff;
+    }
+
+    .form-group textarea {
+      resize: vertical;
+      min-height: 78px;
+      line-height: 1.55;
+    }
+
+    .form-group input:focus,
+    .form-group select:focus,
+    .form-group textarea:focus {
+      background: rgba(255, 255, 255, 0.10);
+      border-color: rgba(255, 255, 255, 0.42);
+    }
+
+    /* Toast */
     .toast-container {
       position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 2000;
+      bottom: 22px;
+      right: 22px;
+      z-index: 200;
       display: flex;
       flex-direction: column;
       gap: 8px;
-      pointer-events: none;
     }
 
     .toast {
-      background: #18181b;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 12px 18px;
+      padding: 11px 18px;
+      border-radius: 999px;
+      font-size: 0.82rem;
+      font-weight: 500;
       color: #fff;
-      font-size: 0.85rem;
-      font-weight: 600;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.6);
-      transform: translateY(20px);
       opacity: 0;
-      transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-      pointer-events: auto;
+      transform: translateY(10px);
+      transition: all 0.2s ease;
     }
 
     .toast.active {
-      transform: translateY(0);
       opacity: 1;
+      transform: translateY(0);
     }
 
-    /* Màn Hình Đăng Nhập Quản Trị (Shadcn Dark Login) */
+    /* Login Screen */
     .login-wrapper {
       position: fixed;
-      top: 0;
-      left: 0;
-      width: 100vw;
-      height: 100vh;
-      background: var(--bg);
+      inset: 0;
       display: flex;
       align-items: center;
       justify-content: center;
+      z-index: 300;
       padding: 20px;
-      z-index: 2000;
     }
 
     .login-card {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 16px;
       width: 100%;
-      max-width: 400px;
-      padding: 34px 28px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
-      animation: modalIn 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+      max-width: 380px;
+      border-radius: 28px;
+      padding: 32px 26px;
     }
 
     .login-header {
-      text-align: center;
-      margin-bottom: 24px;
-    }
-
-    .login-icon {
-      font-size: 2.2rem;
-      margin-bottom: 12px;
+      margin-bottom: 22px;
     }
 
     .login-header h2 {
       font-size: 1.35rem;
-      font-weight: 800;
-      color: #fff;
-      letter-spacing: -0.02em;
+      font-weight: 700;
+      letter-spacing: -0.025em;
     }
 
     .login-header p {
       font-size: 0.82rem;
-      color: var(--text-muted);
-      margin-top: 6px;
+      color: var(--lg-ink-secondary);
+      margin-top: 5px;
     }
 
     .login-error-msg {
-      background: rgba(239, 68, 68, 0.12);
-      border: 1px solid rgba(239, 68, 68, 0.3);
-      color: #f87171;
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
-      margin-bottom: 16px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      background: rgba(239, 68, 68, 0.14);
+      border: 1px solid rgba(239, 68, 68, 0.30);
+      color: #fca5a5;
+      padding: 9px 12px;
+      border-radius: 12px;
+      font-size: 0.8rem;
+      margin-bottom: 14px;
     }
 
     @keyframes shake {
@@ -506,373 +521,507 @@
 </head>
 <body>
 
-  <!-- Màn Hình Đăng Nhập Quản Trị (Shadcn Dark Login) -->
-  <div class="login-wrapper" id="login-wrapper">
-    <div class="login-card">
-      <div class="login-header">
-        <div class="login-icon">🔒</div>
-        <h2>Quản Trị WebAR</h2>
-        <p>Vui lòng đăng nhập để truy cập hệ thống quản trị dữ liệu</p>
-      </div>
+  <!-- SVG Optical Refraction Filter -->
+  <svg width="0" height="0" style="position:absolute;pointer-events:none;" aria-hidden="true">
+    <defs>
+      <filter id="liquid-glass-refract" x="-10%" y="-10%" width="120%" height="120%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.012 0.018" numOctaves="2" seed="7" result="noise" />
+        <feGaussianBlur in="noise" stdDeviation="2.5" result="smoothNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="smoothNoise" scale="18" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
 
+  <!-- Login -->
+  <div class="login-wrapper" id="login-wrapper">
+    <div class="login-card liquid-glass liquid-glass-lens">
+      <div class="login-header">
+        <h2>Quản trị nội dung AR</h2>
+        <p>Đăng nhập để chỉnh sửa địa điểm và tư liệu 16:9</p>
+      </div>
       <form id="login-form" onsubmit="handleLogin(event)">
         <div id="login-error" class="login-error-msg" style="display:none;"></div>
-
-        <div class="form-group" style="margin-bottom: 16px;">
-          <label class="form-label" for="login-username">Tên đăng nhập</label>
-          <input type="text" id="login-username" class="form-input" placeholder="admin" required autocomplete="username" autofocus>
+        <div class="form-group" style="margin-bottom: 14px;">
+          <label for="login-username">Tên đăng nhập</label>
+          <input type="text" id="login-username" placeholder="admin" required autocomplete="username">
         </div>
-
         <div class="form-group" style="margin-bottom: 22px;">
-          <label class="form-label" for="login-password">Mật khẩu</label>
-          <input type="password" id="login-password" class="form-input" placeholder="••••••••" required autocomplete="current-password">
+          <label for="login-password">Mật khẩu</label>
+          <input type="password" id="login-password" placeholder="••••••••" required autocomplete="current-password">
         </div>
-
-        <button type="submit" class="btn btn-primary" style="width: 100%; height: 42px; font-size: 0.9rem;">
-          <span>Đăng Nhập</span>
+        <button type="submit" class="lg-pill-btn primary" style="width: 100%; height: 42px;">
+          Đăng nhập
         </button>
       </form>
     </div>
   </div>
 
-  <div class="container">
-
-    <!-- Header CMS -->
+  <div class="container" style="display:none;">
     <header>
       <div class="brand-group">
-        <h1><span>⚙️</span> <span>Quản Trị Cơ Sở Dữ Liệu WebAR</span></h1>
-        <p>Quản lý dữ liệu 10 mục tiêu AR • SQLite: <code>database.sqlite</code> kết nối trực tiếp camera</p>
+        <h1>Địa điểm AR — ANLS 2026</h1>
+        <p>Quản lý dữ liệu 3 miền, ảnh mục tiêu 16:9 và video trình chiếu</p>
       </div>
 
       <div class="header-actions">
-        <a href="index.html" class="btn btn-primary">
-          <span>📷</span> <span>Mở Camera Quét</span>
-        </a>
-        <a href="gallery.html" class="btn">
-          <span>🖼️</span> <span>Thư Viện Desktop</span>
-        </a>
-        <button class="btn" onclick="exportJSON()">
-          <span>📥</span> <span>Xuất JSON</span>
-        </button>
-        <button class="btn btn-danger" onclick="handleLogout()" title="Đăng xuất khỏi trang quản trị">
-          <span>🚪</span> <span>Đăng Xuất</span>
-        </button>
+        <button class="lg-pill-btn primary" onclick="openAddModal()">Thêm địa điểm</button>
+        <button class="lg-pill-btn" onclick="syncFromSheet()">Đồng bộ Excel</button>
+        <a href="index.html" class="lg-pill-btn">Camera AR</a>
+        <a href="gallery.html" class="lg-pill-btn">Thư viện 16:9</a>
+        <button class="lg-pill-btn" onclick="exportJSON()">Xuất JSON</button>
+        <button class="lg-pill-btn danger" onclick="handleLogout()">Đăng xuất</button>
       </div>
     </header>
 
-    <!-- KPI Metrics -->
-    <div class="stats-row">
-      <div class="stat-card">
-        <div class="stat-label">Tổng Mục Tiêu AR</div>
-        <div class="stat-value">10 <span class="badge badge-emerald">Đang hoạt động</span></div>
-        <div class="stat-desc">Khớp 100% với file targets.mind</div>
+    <!-- Single Quiet Liquid Glass Telemetry Strip -->
+    <div class="telemetry-strip liquid-glass">
+      <div class="telemetry-group">
+        <div class="metric-item">
+          <span class="metric-value" id="kpi-total">0</span>
+          <span class="metric-label">địa điểm</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-value" id="kpi-complete">0/0</span>
+          <span class="metric-label">đủ 3 mục nội dung</span>
+        </div>
+        <div class="metric-item">
+          <span class="metric-value" id="kpi-media">0/0</span>
+          <span class="metric-label">có hình và video</span>
+        </div>
       </div>
-      <div class="stat-card">
-        <div class="stat-label">Cơ Sở Dữ Liệu</div>
-        <div class="stat-value">SQLite 3</div>
-        <div class="stat-desc">API: <code>/api/locations</code></div>
-      </div>
-      <div class="stat-card">
-        <div class="stat-label">Độ Phủ Tỉnh Thành</div>
-        <div class="stat-value">8 Tỉnh / TP</div>
-        <div class="stat-desc">Bắc - Trung - Nam toàn diện</div>
-      </div>
+
+      <div class="region-counts" id="kpi-regions"></div>
     </div>
 
-    <!-- Data Table -->
-    <div class="table-container">
-      <div class="table-header-bar">
-        <div class="table-title">
-          <span>📚 Danh Sách 10 Địa Danh Không Gian</span>
-          <span class="badge" id="table-count-badge">10 bản ghi</span>
+    <!-- Main Liquid Glass Data Surface -->
+    <div class="table-surface liquid-glass-readable">
+      <div class="toolbar">
+        <div class="filter-tabs" id="region-tabs">
+          <button class="tab-btn active" onclick="setFilter('ALL', this)">Tất cả</button>
+          <button class="tab-btn" onclick="setFilter('Miền Bắc', this)">Miền Bắc</button>
+          <button class="tab-btn" onclick="setFilter('Miền Trung', this)">Miền Trung</button>
+          <button class="tab-btn" onclick="setFilter('Miền Nam', this)">Miền Nam</button>
+          <button class="tab-btn" onclick="setFilter('MISSING', this)">Cần bổ sung</button>
         </div>
+        <input type="text" id="search-input" class="search-input" placeholder="Tìm theo tên, tỉnh thành, phụ trách" oninput="renderTable()">
       </div>
 
       <div class="table-responsive">
         <table>
           <thead>
             <tr>
-              <th>Target</th>
-              <th>Ảnh</th>
-              <th>Địa Danh</th>
-              <th>Thành Phố</th>
-              <th>Phân Loại</th>
-              <th>Đánh Giá</th>
-              <th>Giờ / Giá Vé</th>
-              <th style="text-align: right;">Hành Động</th>
+              <th>Ảnh 16:9</th>
+              <th>Địa điểm</th>
+              <th>Vùng miền</th>
+              <th>Nội dung</th>
+              <th>Tư liệu</th>
+              <th style="text-align: right;">Thao tác</th>
             </tr>
           </thead>
           <tbody id="table-body">
             <tr>
-              <td colspan="8" style="text-align: center; padding: 40px; color: var(--text-muted);">Đang kết nối database...</td>
+              <td colspan="6" style="text-align: center; padding: 36px; color: var(--lg-ink-muted);">Đang tải dữ liệu</td>
             </tr>
           </tbody>
         </table>
       </div>
     </div>
-
   </div>
 
-  <!-- Modal Edit Dialog -->
+  <!-- Add / Edit Liquid Glass Modal -->
   <div class="modal-backdrop" id="edit-modal" onclick="closeEditModal(event)">
-    <div class="modal-dialog" onclick="event.stopPropagation()">
+    <div class="modal-dialog liquid-glass-readable" onclick="event.stopPropagation()">
       <div class="modal-header">
-        <h3 id="modal-title">✏️ Chỉnh Sửa Địa Danh</h3>
-        <button class="btn-close-dialog" onclick="closeEditModal()">✕</button>
+        <h3 id="modal-title">Chỉnh sửa địa điểm</h3>
+        <button class="btn-close-dialog" onclick="closeEditModal()" aria-label="Đóng">✕</button>
       </div>
 
       <form id="edit-form">
         <div class="modal-body">
           <input type="hidden" id="edit-id">
 
-          <div class="form-grid-2">
+          <div class="form-grid-3">
             <div class="form-group">
-              <label>Tên địa điểm *</label>
-              <input type="text" id="edit-name" required placeholder="Ví dụ: Dinh Độc Lập">
+              <label>Thứ tự</label>
+              <input type="number" id="edit-stt" min="1" required>
             </div>
             <div class="form-group">
-              <label>Thành phố *</label>
-              <input type="text" id="edit-city" required placeholder="Ví dụ: TP. Hồ Chí Minh">
-            </div>
-          </div>
-
-          <div class="form-grid-2">
-            <div class="form-group">
-              <label>Phân loại (Tag)</label>
-              <input type="text" id="edit-tag" placeholder="Di tích Quốc gia Đặc biệt">
-            </div>
-            <div class="form-group">
-              <label>Màu sắc Huy hiệu</label>
-              <select id="edit-color">
-                <option value="#10b981">Xanh Ngọc (Emerald #10b981)</option>
-                <option value="#f59e0b">Vàng Hổ Phách (Amber #f59e0b)</option>
-                <option value="#06b6d4">Xanh Cyan (Cyan #06b6d4)</option>
+              <label>Vùng miền</label>
+              <select id="edit-region" required>
+                <option value="Miền Bắc">Miền Bắc</option>
+                <option value="Miền Trung">Miền Trung</option>
+                <option value="Miền Nam">Miền Nam</option>
               </select>
             </div>
+            <div class="form-group">
+              <label>Người phụ trách</label>
+              <input type="text" id="edit-owner" placeholder="Hà Quỳnh Phương">
+            </div>
           </div>
 
           <div class="form-grid-2">
             <div class="form-group">
-              <label>Đánh giá & Lượt review</label>
-              <input type="text" id="edit-rating" placeholder="4.8 ★ (35.2K đánh giá)">
+              <label>Tên địa điểm</label>
+              <input type="text" id="edit-name" required placeholder="Hoàng thành Thăng Long">
             </div>
             <div class="form-group">
-              <label>Giờ mở cửa</label>
-              <input type="text" id="edit-hours" placeholder="08:00 - 16:30 hàng ngày">
+              <label>Tỉnh / Thành phố</label>
+              <input type="text" id="edit-province" required placeholder="Hà Nội">
             </div>
           </div>
 
           <div class="form-group">
-            <label>Giá vé tham quan</label>
-            <input type="text" id="edit-ticket" placeholder="65.000 VNĐ / người lớn">
+            <label>Mô tả (kiến trúc, nét đặc sắc, mỹ thuật)</label>
+            <textarea id="edit-description" rows="3" required></textarea>
           </div>
 
           <div class="form-group">
-            <label>Mô tả ngắn (Hiển thị trực tiếp trên thẻ AR 3D) *</label>
-            <textarea id="edit-short-desc" required></textarea>
+            <label>Lịch sử và giai thoại</label>
+            <textarea id="edit-history" rows="3"></textarea>
           </div>
 
           <div class="form-group">
-            <label>Mô tả chi tiết (Hiển thị khi mở rộng Modal)</label>
-            <textarea id="edit-full-desc" rows="4"></textarea>
+            <label>Sự thật thú vị (Random fact)</label>
+            <textarea id="edit-random-fact" rows="3"></textarea>
           </div>
 
-          <div class="form-group">
-            <label>Từ khóa chỉ đường Google Maps</label>
-            <input type="text" id="edit-map" placeholder="Tên hoặc địa chỉ đầy đủ để tìm kiếm trên Maps">
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Link hình Google Drive (16:9)</label>
+              <input type="url" id="edit-image-drive" placeholder="https://drive.google.com/file/d/...">
+            </div>
+            <div class="form-group">
+              <label>Đường dẫn ảnh nội bộ</label>
+              <input type="text" id="edit-image-url" placeholder="assets/locations/loc-00.jpg">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Link video Drive / YouTube</label>
+              <input type="url" id="edit-video-drive" placeholder="https://drive.google.com/file/d/...">
+            </div>
+            <div class="form-group">
+              <label>Đường dẫn video nội bộ</label>
+              <input type="text" id="edit-video-url" placeholder="assets/videos/loc-00.mp4">
+            </div>
+          </div>
+
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label>Ghi chú / Nguồn tham khảo</label>
+              <input type="text" id="edit-note">
+            </div>
+            <div class="form-group">
+              <label>Từ khóa Google Maps</label>
+              <input type="text" id="edit-map">
+            </div>
           </div>
         </div>
 
         <div class="modal-footer">
-          <button type="button" class="btn" onclick="closeEditModal()">Hủy</button>
-          <button type="submit" class="btn btn-primary">💾 Lưu Thay Đổi</button>
+          <button type="button" class="lg-pill-btn" onclick="closeEditModal()">Hủy</button>
+          <button type="submit" class="lg-pill-btn primary">Lưu thay đổi</button>
         </div>
       </form>
     </div>
   </div>
 
-  <!-- Toast Container -->
   <div class="toast-container" id="toast-container"></div>
 
   <script>
     let locationsData = {};
-    const tableBody = document.getElementById("table-body");
-    const countBadge = document.getElementById("table-count-badge");
-    const editModal = document.getElementById("edit-modal");
-    const editForm = document.getElementById("edit-form");
-    const modalTitle = document.getElementById("modal-title");
+    let currentFilter = 'ALL';
 
-    // Toast Function
-    function showToast(message, icon = "✅") {
-      const container = document.getElementById("toast-container");
-      const toast = document.createElement("div");
-      toast.className = "toast";
-      toast.innerHTML = `<span>${icon}</span> <span>${message}</span>`;
+    const REGION_COLORS = {
+      'Miền Bắc': '#6ee7b7',
+      'Miền Trung': '#fcd34d',
+      'Miền Nam': '#7dd3fc'
+    };
+
+    const tableBody = document.getElementById('table-body');
+    const editModal = document.getElementById('edit-modal');
+    const editForm = document.getElementById('edit-form');
+    const modalTitle = document.getElementById('modal-title');
+
+    function showToast(message) {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast liquid-glass';
+      toast.textContent = message;
       container.appendChild(toast);
-
-      requestAnimationFrame(() => toast.classList.add("active"));
+      requestAnimationFrame(() => toast.classList.add('active'));
       setTimeout(() => {
-        toast.classList.remove("active");
-        setTimeout(() => toast.remove(), 250);
-      }, 3000);
+        toast.classList.remove('active');
+        setTimeout(() => toast.remove(), 220);
+      }, 2800);
     }
 
-    // Nạp dữ liệu từ API
+    function escapeHtml(str) {
+      return String(str || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
     async function loadLocations() {
       try {
-        const res = await fetch("/api/locations");
-        if (!res.ok) throw new Error("Không thể kết nối API /api/locations");
+        const res = await fetch('/api/locations');
+        if (!res.ok) throw new Error('Không kết nối được API');
         locationsData = await res.json();
-        renderTable();
       } catch (err) {
-        tableBody.innerHTML = `<tr><td colspan="8" style="color:var(--danger);text-align:center;padding:30px;">Lỗi: ${err.message}</td></tr>`;
+        if (typeof LOCATIONS_DATA !== 'undefined') {
+          locationsData = LOCATIONS_DATA;
+        } else {
+          tableBody.innerHTML = `<tr><td colspan="6" style="color:#fca5a5;text-align:center;padding:30px;">${err.message}</td></tr>`;
+          return;
+        }
       }
+      updateKPIs();
+      renderTable();
     }
 
-    // Render bảng danh sách
+    function getSortedItems() {
+      return Object.values(locationsData).sort((a, b) => (a.stt || a.id) - (b.stt || b.id));
+    }
+
+    function updateKPIs() {
+      const items = getSortedItems();
+      const total = items.length;
+      const bac = items.filter((i) => i.region === 'Miền Bắc').length;
+      const trung = items.filter((i) => i.region === 'Miền Trung').length;
+      const nam = items.filter((i) => i.region === 'Miền Nam').length;
+      const fullContent = items.filter((i) => i.description && i.history && i.random_fact).length;
+      const hasMedia = items.filter((i) => (i.image_url || i.image_drive_url) && (i.video_url || i.video_drive_url)).length;
+
+      document.getElementById('kpi-total').textContent = total;
+      document.getElementById('kpi-complete').textContent = `${fullContent}/${total}`;
+      document.getElementById('kpi-media').textContent = `${hasMedia}/${total}`;
+      document.getElementById('kpi-regions').innerHTML = `
+        <span class="region-count-item"><span class="lg-dot" style="background:#6ee7b7;"></span>Miền Bắc ${bac}</span>
+        <span class="region-count-item"><span class="lg-dot" style="background:#fcd34d;"></span>Miền Trung ${trung}</span>
+        <span class="region-count-item"><span class="lg-dot" style="background:#7dd3fc;"></span>Miền Nam ${nam}</span>
+      `;
+    }
+
+    function setFilter(region, btn) {
+      currentFilter = region;
+      document.querySelectorAll('#region-tabs .tab-btn').forEach((b) => b.classList.remove('active'));
+      if (btn) btn.classList.add('active');
+      renderTable();
+    }
+
     function renderTable() {
-      const keys = Object.keys(locationsData).sort((a, b) => Number(a) - Number(b));
-      countBadge.textContent = `${keys.length} bản ghi`;
+      const q = (document.getElementById('search-input').value || '').trim().toLowerCase();
+      const items = getSortedItems().filter((item) => {
+        if (currentFilter === 'MISSING') {
+          if (item.description && item.history && item.random_fact) return false;
+        } else if (currentFilter !== 'ALL' && item.region !== currentFilter) {
+          return false;
+        }
+        if (q) {
+          const hay = `${item.name} ${item.province} ${item.region} ${item.owner} ${item.description}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
 
-      tableBody.innerHTML = "";
-      keys.forEach(key => {
-        const item = locationsData[key];
-        const tr = document.createElement("tr");
+      if (items.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:36px;color:var(--lg-ink-muted);">Không tìm thấy địa điểm phù hợp.</td></tr>`;
+        return;
+      }
 
-        let badgeClass = "badge-emerald";
-        if (item.badge_color === "#f59e0b" || item.badgeColor === "#f59e0b") badgeClass = "badge-amber";
-        else if (item.badge_color === "#06b6d4" || item.badgeColor === "#06b6d4") badgeClass = "badge-cyan";
+      tableBody.innerHTML = '';
+      items.forEach((item) => {
+        const dotColor = REGION_COLORS[item.region] || '#6ee7b7';
+        const imgSrc = item.image_url || item.imageUrl || 'assets/locations/loc-00.jpg';
+        const hasDesc = Boolean((item.description || '').trim());
+        const hasHist = Boolean((item.history || '').trim());
+        const hasFact = Boolean((item.random_fact || '').trim());
 
-        const imgUrl = item.image_url || `assets/target-${item.target_index}.png`;
-
+        const tr = document.createElement('tr');
         tr.innerHTML = `
-          <td><span class="badge ${badgeClass}">#${item.target_index}</span></td>
-          <td><img src="${imgUrl}" class="thumb-cell" alt="${item.name}"></td>
           <td>
-            <div style="font-weight:700; color:#fff;">${item.name}</div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">ID: ${item.id}</div>
+            <img src="${escapeHtml(imgSrc)}" class="thumb-16-9" alt="${escapeHtml(item.name)}">
           </td>
-          <td>📍 ${item.city || 'Việt Nam'}</td>
-          <td><span class="badge ${badgeClass}">${item.tag || 'Di tích'}</span></td>
-          <td><span style="color:#fbbf24; font-weight:700;">${item.rating || '4.8 ★'}</span></td>
           <td>
-            <div style="font-size:0.78rem;">⏰ ${item.hours || 'Mở cửa cả ngày'}</div>
-            <div style="font-size:0.75rem; color:var(--text-muted); margin-top:2px;">🎟️ ${item.ticket || 'Miễn phí'}</div>
+            <div class="place-name">${escapeHtml(item.name)}</div>
+            <div class="place-meta">${escapeHtml(item.province || 'Việt Nam')}${item.owner ? ' — ' + escapeHtml(item.owner) : ''}</div>
+            <div class="excerpt">${escapeHtml(item.description || 'Chưa có mô tả')}</div>
           </td>
-          <td style="text-align: right;">
-            <button class="btn" style="padding:6px 12px; font-size:0.75rem;" onclick="openEditModal(${item.id})">
-              <span>✏️</span> <span>Sửa</span>
-            </button>
+          <td>
+            <span class="region-count-item" style="white-space:nowrap;">
+              <span class="lg-dot" style="background:${dotColor};"></span>
+              <span>${escapeHtml(item.region || 'Việt Nam')}</span>
+            </span>
+          </td>
+          <td>
+            <div class="status-pills">
+              <span class="status-tag ${hasDesc ? '' : 'missing'}">Mô tả</span>
+              <span class="status-tag ${hasHist ? '' : 'missing'}">${hasHist ? 'Lịch sử' : 'Thiếu lịch sử'}</span>
+              <span class="status-tag ${hasFact ? '' : 'missing'}">${hasFact ? 'Sự thật' : 'Thiếu sự thật'}</span>
+            </div>
+          </td>
+          <td>
+            <div class="media-links">
+              ${item.image_drive_url ? `<a href="${escapeHtml(item.image_drive_url)}" target="_blank" class="media-link">Hình gốc</a>` : ''}
+              ${item.video_drive_url ? `<a href="${escapeHtml(item.video_drive_url)}" target="_blank" class="media-link">Video gốc</a>` : ''}
+            </div>
+          </td>
+          <td>
+            <div class="row-actions">
+              <button class="lg-pill-btn action-btn" onclick="openEditModal(${item.id})">Sửa</button>
+              <button class="lg-pill-btn danger action-btn" onclick="deleteItem(${item.id}, '${escapeHtml(item.name).replace(/'/g, "\\'")}')">Xóa</button>
+            </div>
           </td>
         `;
         tableBody.appendChild(tr);
       });
     }
 
-    // Mở Modal Sửa
-    window.openEditModal = function(id) {
+    function openAddModal() {
+      const items = getSortedItems();
+      const nextStt = items.length > 0 ? Math.max(...items.map((i) => i.stt || 0)) + 1 : 1;
+      modalTitle.textContent = 'Thêm địa điểm mới';
+      document.getElementById('edit-id').value = '';
+      document.getElementById('edit-stt').value = nextStt;
+      document.getElementById('edit-region').value = 'Miền Bắc';
+      document.getElementById('edit-owner').value = '';
+      document.getElementById('edit-name').value = '';
+      document.getElementById('edit-province').value = '';
+      document.getElementById('edit-description').value = '';
+      document.getElementById('edit-history').value = '';
+      document.getElementById('edit-random-fact').value = '';
+      document.getElementById('edit-image-drive').value = '';
+      document.getElementById('edit-image-url').value = '';
+      document.getElementById('edit-video-drive').value = '';
+      document.getElementById('edit-video-url').value = '';
+      document.getElementById('edit-note').value = '';
+      document.getElementById('edit-map').value = '';
+      editModal.classList.add('active');
+    }
+
+    window.openEditModal = function (id) {
       const item = locationsData[String(id)];
       if (!item) return;
-
-      modalTitle.textContent = `✏️ Chỉnh Sửa Target #${item.target_index}: ${item.name}`;
-      document.getElementById("edit-id").value = item.id;
-      document.getElementById("edit-name").value = item.name || '';
-      document.getElementById("edit-city").value = item.city || '';
-      document.getElementById("edit-tag").value = item.tag || '';
-      document.getElementById("edit-color").value = item.badge_color || item.badgeColor || '#10b981';
-      document.getElementById("edit-rating").value = item.rating || '';
-      document.getElementById("edit-hours").value = item.hours || '';
-      document.getElementById("edit-ticket").value = item.ticket || '';
-      document.getElementById("edit-short-desc").value = item.short_desc || item.shortDesc || '';
-      document.getElementById("edit-full-desc").value = item.full_desc || item.fullDesc || '';
-      document.getElementById("edit-map").value = item.map_query || item.mapQuery || '';
-
-      editModal.classList.add("active");
+      modalTitle.textContent = item.name;
+      document.getElementById('edit-id').value = item.id;
+      document.getElementById('edit-stt').value = item.stt || id + 1;
+      document.getElementById('edit-region').value = item.region || 'Miền Bắc';
+      document.getElementById('edit-owner').value = item.owner || '';
+      document.getElementById('edit-name').value = item.name || '';
+      document.getElementById('edit-province').value = item.province || '';
+      document.getElementById('edit-description').value = item.description || '';
+      document.getElementById('edit-history').value = item.history || '';
+      document.getElementById('edit-random-fact').value = item.random_fact || '';
+      document.getElementById('edit-image-drive').value = item.image_drive_url || '';
+      document.getElementById('edit-image-url').value = item.image_url || '';
+      document.getElementById('edit-video-drive').value = item.video_drive_url || '';
+      document.getElementById('edit-video-url').value = item.video_url || '';
+      document.getElementById('edit-note').value = item.note || '';
+      document.getElementById('edit-map').value = item.map_query || '';
+      editModal.classList.add('active');
     };
 
     function closeEditModal(e) {
-      if (!e || e.target === editModal || e.target.classList.contains("btn-close-dialog") || e.target.tagName === 'BUTTON') {
-        editModal.classList.remove("active");
+      if (!e || e.target === editModal || e.target.classList.contains('btn-close-dialog') || e.target.tagName === 'BUTTON') {
+        editModal.classList.remove('active');
       }
     }
 
-    // Submit lưu dữ liệu
-    editForm.addEventListener("submit", async (e) => {
+    editForm.addEventListener('submit', async (e) => {
       e.preventDefault();
-
-      const id = parseInt(document.getElementById("edit-id").value);
-      const existing = locationsData[String(id)] || {};
+      const rawId = document.getElementById('edit-id').value;
+      const existing = rawId !== '' ? (locationsData[String(rawId)] || {}) : {};
+      const region = document.getElementById('edit-region').value;
+      const stt = parseInt(document.getElementById('edit-stt').value, 10) || 1;
 
       const payload = {
         ...existing,
-        id: id,
-        target_index: id,
-        name: document.getElementById("edit-name").value,
-        city: document.getElementById("edit-city").value,
-        tag: document.getElementById("edit-tag").value,
-        badge_color: document.getElementById("edit-color").value,
-        badgeColor: document.getElementById("edit-color").value,
-        rating: document.getElementById("edit-rating").value,
-        hours: document.getElementById("edit-hours").value,
-        ticket: document.getElementById("edit-ticket").value,
-        short_desc: document.getElementById("edit-short-desc").value,
-        shortDesc: document.getElementById("edit-short-desc").value,
-        full_desc: document.getElementById("edit-full-desc").value,
-        fullDesc: document.getElementById("edit-full-desc").value,
-        map_query: document.getElementById("edit-map").value,
-        mapQuery: document.getElementById("edit-map").value
+        id: rawId === '' ? undefined : parseInt(rawId, 10),
+        stt,
+        target_index: rawId === '' ? stt - 1 : (existing.target_index ?? parseInt(rawId, 10)),
+        region,
+        badge_color: REGION_COLORS[region] || '#6ee7b7',
+        owner: document.getElementById('edit-owner').value.trim(),
+        name: document.getElementById('edit-name').value.trim(),
+        province: document.getElementById('edit-province').value.trim(),
+        description: document.getElementById('edit-description').value.trim(),
+        history: document.getElementById('edit-history').value.trim(),
+        random_fact: document.getElementById('edit-random-fact').value.trim(),
+        image_drive_url: document.getElementById('edit-image-drive').value.trim(),
+        image_url: document.getElementById('edit-image-url').value.trim(),
+        video_drive_url: document.getElementById('edit-video-drive').value.trim(),
+        video_url: document.getElementById('edit-video-url').value.trim(),
+        aspect_ratio: '16:9',
+        note: document.getElementById('edit-note').value.trim(),
+        map_query: document.getElementById('edit-map').value.trim()
       };
 
       try {
-        const res = await fetch("/api/locations", {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
+        const res = await fetch('/api/locations', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(payload)
         });
-
-        if (!res.ok) throw new Error("Máy chủ phản hồi lỗi khi lưu");
+        if (!res.ok) throw new Error('Không thể lưu dữ liệu');
         closeEditModal();
-        showToast(`Đã cập nhật thành công "${payload.name}"!`);
+        showToast(`Đã lưu ${payload.name}`);
         await loadLocations();
       } catch (err) {
-        showToast("Lỗi khi lưu: " + err.message, "⚠️");
+        showToast(err.message);
       }
     });
 
-    // Xuất JSON
-    function exportJSON() {
-      const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(locationsData, null, 2));
-      const downloadAnchor = document.createElement("a");
-      downloadAnchor.setAttribute("href", dataStr);
-      downloadAnchor.setAttribute("download", "webar_locations_backup.json");
-      document.body.appendChild(downloadAnchor);
-      downloadAnchor.click();
-      downloadAnchor.remove();
-      showToast("Đã xuất file JSON backup thành công!");
+    async function deleteItem(id, name) {
+      if (!confirm(`Xóa "${name}" khỏi danh sách?`)) return;
+      try {
+        const res = await fetch(`/api/locations/${id}`, { method: 'DELETE' });
+        if (!res.ok) throw new Error('Không thể xóa bản ghi');
+        showToast(`Đã xóa ${name}`);
+        await loadLocations();
+      } catch (err) {
+        showToast(err.message);
+      }
     }
 
-    document.addEventListener("keydown", (e) => {
-      if (e.key === "Escape" && editModal.classList.contains("active")) {
-        closeEditModal();
+    async function syncFromSheet() {
+      if (!confirm('Đồng bộ lại dữ liệu từ file Excel? Các chỉnh sửa chưa lưu trong Excel sẽ bị ghi đè.')) return;
+      try {
+        const res = await fetch('/api/sync-sheet', { method: 'POST' });
+        const json = await res.json();
+        if (!res.ok) throw new Error(json.error || 'Lỗi đồng bộ');
+        showToast(`Đã đồng bộ ${json.count} địa điểm từ Excel`);
+        await loadLocations();
+      } catch (err) {
+        showToast(err.message);
       }
+    }
+
+    function exportJSON() {
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(locationsData, null, 2));
+      const a = document.createElement('a');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', 'anls2026_ar_locations.json');
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('Đã xuất tệp JSON');
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && editModal.classList.contains('active')) closeEditModal();
     });
 
-    // =========================================================================
-    // XÁC THỰC QUẢN TRỊ (HARDCODE: admin / TuananhDo0308)
-    // =========================================================================
     function checkAuth() {
       const isAuth = sessionStorage.getItem('ar_admin_auth') === 'true';
-      const loginWrapper = document.getElementById('login-wrapper');
-      const mainContainer = document.querySelector('.container');
-      if (isAuth) {
-        if (loginWrapper) loginWrapper.style.display = 'none';
-        if (mainContainer) mainContainer.style.display = 'block';
-      } else {
-        if (loginWrapper) loginWrapper.style.display = 'flex';
-        if (mainContainer) mainContainer.style.display = 'none';
+      document.getElementById('login-wrapper').style.display = isAuth ? 'none' : 'flex';
+      document.querySelector('.container').style.display = isAuth ? 'block' : 'none';
+      if (!isAuth) {
         setTimeout(() => {
-          const userInput = document.getElementById('login-username');
-          if (userInput) userInput.focus();
+          const inp = document.getElementById('login-username');
+          if (inp) inp.focus();
         }, 100);
       }
     }
@@ -882,32 +1031,26 @@
       const user = document.getElementById('login-username').value.trim();
       const pass = document.getElementById('login-password').value;
       const errorBox = document.getElementById('login-error');
-
       if (user === 'admin' && pass === 'TuananhDo0308') {
         sessionStorage.setItem('ar_admin_auth', 'true');
-        if (errorBox) errorBox.style.display = 'none';
+        errorBox.style.display = 'none';
         checkAuth();
-        showToast('✅ Đăng nhập quản trị thành công!');
+        showToast('Đăng nhập thành công');
       } else {
-        if (errorBox) {
-          errorBox.textContent = '⚠️ Tên đăng nhập hoặc mật khẩu không chính xác!';
-          errorBox.style.display = 'flex';
-        }
+        errorBox.textContent = 'Tên đăng nhập hoặc mật khẩu không đúng.';
+        errorBox.style.display = 'block';
         const card = document.querySelector('.login-card');
-        if (card) {
-          card.style.animation = 'none';
-          card.offsetHeight; // reflow
-          card.style.animation = 'shake 0.35s ease';
-        }
+        card.style.animation = 'none';
+        card.offsetHeight;
+        card.style.animation = 'shake 0.35s ease';
       }
     }
 
     function handleLogout() {
       sessionStorage.removeItem('ar_admin_auth');
-      const passInput = document.getElementById('login-password');
-      if (passInput) passInput.value = '';
+      document.getElementById('login-password').value = '';
       checkAuth();
-      showToast('Đã đăng xuất khỏi trang quản trị');
+      showToast('Đã đăng xuất');
     }
 
     checkAuth();

@@ -1,0 +1,159 @@
+/* ==========================================================================
+   liquid-glass.css - Optical Liquid Glass Design System (Aceternity / iOS 26)
+   ==========================================================================
+   - True optical translucency with curved specular rim highlights & lens sheen
+   - Progressive SVG feDisplacementMap refraction on Chromium, silky frosted glass on Safari
+   - Quiet, editorial typography — zero AI-slop neon gradients, zero emoji clutter
+   ========================================================================== */
+
+:root {
+  --lg-bg: #050608;
+  --lg-glass: rgba(255, 255, 255, 0.085);
+  --lg-glass-strong: rgba(255, 255, 255, 0.13);
+  --lg-glass-dark: rgba(14, 16, 22, 0.56);
+  --lg-border-top: rgba(255, 255, 255, 0.48);
+  --lg-border-side: rgba(255, 255, 255, 0.18);
+  --lg-border-bottom: rgba(255, 255, 255, 0.09);
+  --lg-ink: #f8fafc;
+  --lg-ink-secondary: rgba(248, 250, 252, 0.72);
+  --lg-ink-muted: rgba(248, 250, 252, 0.46);
+  --lg-north: #6ee7b7;
+  --lg-central: #fcd34d;
+  --lg-south: #7dd3fc;
+  --lg-font: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Plus Jakarta Sans", sans-serif;
+}
+
+/* Core Liquid Glass Surface — High-frost optical lens (Aceternity / iOS 26) */
+.liquid-glass {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.30) 0%,
+    rgba(255, 255, 255, 0.14) 48%,
+    rgba(255, 255, 255, 0.21) 100%
+  );
+  backdrop-filter: blur(44px) saturate(220%) brightness(1.14);
+  -webkit-backdrop-filter: blur(44px) saturate(220%) brightness(1.14);
+  border: 1px solid rgba(255, 255, 255, 0.38);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 1px rgba(255, 255, 255, 0.22),
+    inset 1.5px 0 1px rgba(255, 255, 255, 0.36),
+    inset -1.5px 0 1px rgba(147, 197, 253, 0.28),
+    0 20px 50px -12px rgba(0, 0, 0, 0.45);
+  overflow: hidden;
+}
+
+.liquid-glass:not(.lg-fixed):not(.lg-abs) {
+  position: relative;
+}
+
+/* Specular top lens sheen + subtle chromatic prism edge */
+.liquid-glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    radial-gradient(125% 58% at 16% 0%, rgba(255, 255, 255, 0.44) 0%, rgba(255, 255, 255, 0.10) 44%, transparent 72%),
+    radial-gradient(80% 55% at 88% 100%, rgba(125, 211, 252, 0.20) 0%, transparent 65%);
+  pointer-events: none;
+  z-index: 0;
+}
+
+.liquid-glass > * {
+  position: relative;
+  z-index: 1;
+}
+
+/* Luminous High-Frost Liquid Glass for Modals & Sheets over live camera */
+.liquid-glass-readable {
+  position: relative;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.25) 0%,
+    rgba(30, 38, 54, 0.48) 46%,
+    rgba(20, 27, 42, 0.54) 100%
+  );
+  backdrop-filter: blur(52px) saturate(230%) brightness(1.12);
+  -webkit-backdrop-filter: blur(52px) saturate(230%) brightness(1.12);
+  border: 1px solid rgba(255, 255, 255, 0.40);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.78),
+    inset 0 -1.5px 1px rgba(255, 255, 255, 0.20),
+    inset 1.5px 0 1px rgba(255, 255, 255, 0.34),
+    inset -1.5px 0 1px rgba(147, 197, 253, 0.26),
+    0 28px 64px -14px rgba(0, 0, 0, 0.58);
+}
+
+/* Chromium-only real optical lens refraction layer */
+@supports (backdrop-filter: url(#liquid-glass-refract)) {
+  .liquid-glass-lens {
+    backdrop-filter: url(#liquid-glass-refract) blur(30px) saturate(210%) brightness(1.10);
+  }
+}
+
+/* Liquid Glass Pill Button */
+.lg-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 9px 16px;
+  border-radius: 999px;
+  font-family: var(--lg-font);
+  font-size: 0.82rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--lg-ink);
+  text-decoration: none;
+  cursor: pointer;
+  background: rgba(255, 255, 255, 0.10);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.42),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(18px) saturate(180%);
+  -webkit-backdrop-filter: blur(18px) saturate(180%);
+  transition: background 0.18s ease, transform 0.16s ease, border-color 0.18s ease;
+}
+
+.lg-pill-btn:hover {
+  background: rgba(255, 255, 255, 0.17);
+  border-color: rgba(255, 255, 255, 0.34);
+}
+
+.lg-pill-btn:active {
+  transform: scale(0.97);
+}
+
+.lg-pill-btn.primary {
+  background: rgba(255, 255, 255, 0.92);
+  color: #090b10;
+  border-color: rgba(255, 255, 255, 0.96);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 1),
+    0 6px 20px rgba(0, 0, 0, 0.28);
+}
+
+.lg-pill-btn.primary:hover {
+  background: #ffffff;
+}
+
+.lg-pill-btn.danger {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.12);
+  border-color: rgba(239, 68, 68, 0.26);
+}
+
+.lg-pill-btn.danger:hover {
+  background: rgba(239, 68, 68, 0.20);
+}
+
+/* Quiet region status dot */
+.lg-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
