@@ -11,9 +11,9 @@ DEFAULT_XLSX_PATH = os.path.join(BASE_DIR, "[QT][ANLS 2026][IDEA AR].xlsx")
 OFFLINE_JS_PATH = os.path.join(BASE_DIR, "data", "locations.js")
 
 REGION_COLORS = {
-    "Miền Bắc": "#10b981",    # Emerald
-    "Miền Trung": "#f59e0b",  # Amber
-    "Miền Nam": "#06b6d4",    # Cyan
+    "Miền Bắc": "#941B1E",    # Đỏ Son Di Sản (Backdrop ANLS.pdf)
+    "Miền Trung": "#C7832B",  # Vàng Đất Di Sản (Backdrop ANLS.pdf)
+    "Miền Nam": "#286936",    # Xanh Lá Di Sản (Backdrop ANLS.pdf)
 }
 
 # Ánh xạ tỉnh/thành phố mặc định cho từng địa điểm trong sheet (mỗi tỉnh tối đa 1 địa điểm theo rule)

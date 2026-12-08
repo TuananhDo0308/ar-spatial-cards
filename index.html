@@ -78,53 +78,58 @@
     </div>
   </div>
 
-  <!-- Fullscreen Modal Liquid Glass -->
+  <!-- Fullscreen Modal Di Sản (Video 16:9 tự phát + Style triển lãm Backdrop ANLS.pdf) -->
   <div class="fullscreen-modal" id="fullscreen-modal">
-    <div class="fullscreen-card liquid-glass-readable" id="fullscreen-card">
-      <button class="btn-close-modal liquid-glass lg-abs" id="btn-close-modal" aria-label="Đóng">✕</button>
-      <div class="modal-hero-wrap">
-        <img src="assets/locations/loc-00.jpg" class="modal-hero-img modal-hero-16-9" id="modal-img" alt="Địa điểm">
-        <div class="modal-hero-fade"></div>
+    <div class="fullscreen-card heritage-modal-card" id="fullscreen-card">
+      <button class="btn-close-modal heritage-close-btn" id="btn-close-modal" aria-label="Đóng">✕</button>
+
+      <div class="modal-hero-wrap heritage-hero-wrap">
+        <video
+          id="modal-video"
+          class="modal-hero-video"
+          poster="assets/locations/loc-00.jpg"
+          autoplay
+          loop
+          muted
+          playsinline
+          webkit-playsinline
+          disablepictureinpicture
+          disableremoteplayback
+          controlslist="nodownload nofullscreen noremoteplayback"
+        ></video>
+        <div class="heritage-hero-gold-bar"></div>
       </div>
 
-      <div class="modal-body">
+      <div class="modal-body heritage-modal-body">
         <div class="modal-content-animated">
-          <div class="modal-top-meta">
-            <span class="lg-region-pill" id="modal-badge">Miền Bắc</span>
-            <span class="modal-city-inline" id="modal-city">Hà Nội</span>
+          <div class="heritage-meta-row">
+            <span class="heritage-region-pill" id="modal-badge">Miền Bắc</span>
+            <span class="heritage-city-inline" id="modal-city">Hà Nội</span>
           </div>
 
-          <h2 class="modal-title" id="modal-title">Tên địa điểm</h2>
+          <h2 class="modal-title heritage-modal-title" id="modal-title">Tên địa điểm</h2>
+          <div class="heritage-ornament-divider"><span></span></div>
 
-          <div class="lg-editorial-block">
-            <div class="lg-editorial-label">Mô tả</div>
-            <p class="modal-desc" id="modal-desc" style="margin-bottom:0;">
+          <div class="heritage-section-block">
+            <div class="heritage-section-label">Mô tả di sản</div>
+            <p class="heritage-desc" id="modal-desc">
               Đang cập nhật mô tả.
             </p>
           </div>
 
-          <div class="lg-editorial-block" id="modal-history-section">
-            <div class="lg-editorial-label">Lịch sử</div>
-            <p class="modal-desc" id="modal-history" style="margin-bottom:0;"></p>
+          <div class="heritage-section-block" id="modal-history-section">
+            <div class="heritage-section-label">Lịch sử & Giai thoại</div>
+            <p class="heritage-desc" id="modal-history"></p>
           </div>
 
-          <div class="lg-editorial-block" id="modal-fact-section">
-            <div class="lg-editorial-label">Sự thật thú vị</div>
-            <p class="modal-desc" id="modal-fact" style="margin-bottom:0;"></p>
+          <div class="heritage-fact-box" id="modal-fact-section">
+            <div class="heritage-section-label">Sự thật thú vị</div>
+            <p class="heritage-desc" id="modal-fact"></p>
           </div>
 
-          <div class="lg-editorial-block" id="modal-note-section" style="display:none;">
-            <div class="lg-editorial-label">Tham khảo</div>
-            <div id="modal-note" class="modal-note-text"></div>
-          </div>
-
-          <div class="modal-actions-grid">
-            <a class="lg-pill-btn" id="btn-modal-video" target="_blank" rel="noopener noreferrer" style="display:none;">
-              Xem video
-            </a>
-            <a class="lg-pill-btn primary" id="btn-modal-map" target="_blank" rel="noopener noreferrer">
-              Chỉ đường
-            </a>
+          <div class="heritage-section-block" id="modal-note-section" style="display:none;">
+            <div class="heritage-section-label">Nguồn tham khảo</div>
+            <div id="modal-note" class="heritage-note-text"></div>
           </div>
         </div>
       </div>
@@ -188,23 +193,23 @@
           hasVideo = true;
         }
 
-        // 3 Offscreen Canvases cho mỗi mục tiêu
+        // 3 Offscreen Canvases chuẩn tỉ lệ khớp 100% mặt phẳng 3D (không méo, không tràn)
         const cTop = document.createElement('canvas');
         cTop.id = 'canvas-top-' + i;
         cTop.width = 960;
-        cTop.height = 220;
+        cTop.height = 224;
         canvasContainer.appendChild(cTop);
 
         const cLeft = document.createElement('canvas');
         cLeft.id = 'canvas-left-' + i;
-        cLeft.width = 520;
-        cLeft.height = 760;
+        cLeft.width = 640;
+        cLeft.height = 800;
         canvasContainer.appendChild(cLeft);
 
         const cRight = document.createElement('canvas');
         cRight.id = 'canvas-right-' + i;
-        cRight.width = 520;
-        cRight.height = 760;
+        cRight.width = 640;
+        cRight.height = 800;
         canvasContainer.appendChild(cRight);
 
         // Target Entity chuẩn 16:9 (1.0 x 0.5625), sẽ tự động điều chỉnh nếu target thực tế là 1:1 hoặc 4:3
@@ -240,37 +245,38 @@
         vidPlane.setAttribute('material', 'transparent: true; opacity: 0.0; roughness: 0.2;');
         group.appendChild(vidPlane);
 
+        // Bố cục 2 thẻ 2 bên chuẩn xác (khớp đúng khoảng hở 0.04 với Video & Top Bar, tuyệt đối không đè nhau!)
         const barTop = document.createElement('a-plane');
         barTop.id = 'bar-top-' + i;
         barTop.className = 'clickable';
         barTop.setAttribute('src', '#canvas-top-' + i);
-        barTop.setAttribute('position', '0 0.44 0.035');
-        barTop.setAttribute('rotation', '6 0 0');
-        barTop.setAttribute('width', '0.98');
-        barTop.setAttribute('height', '0.225');
-        barTop.setAttribute('material', 'transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;');
+        barTop.setAttribute('position', '0 0.45 0.04');
+        barTop.setAttribute('rotation', '5 0 0');
+        barTop.setAttribute('width', '1.00');
+        barTop.setAttribute('height', '0.24');
+        barTop.setAttribute('material', 'transparent: true; opacity: 0.99; depthWrite: false; roughness: 0.2; metalness: 0.05;');
         group.appendChild(barTop);
 
         const cardLeft = document.createElement('a-plane');
         cardLeft.id = 'card-left-' + i;
         cardLeft.className = 'clickable';
         cardLeft.setAttribute('src', '#canvas-left-' + i);
-        cardLeft.setAttribute('position', '-0.78 0 0.045');
-        cardLeft.setAttribute('rotation', '0 14 0');
-        cardLeft.setAttribute('width', '0.44');
-        cardLeft.setAttribute('height', '0.64');
-        cardLeft.setAttribute('material', 'transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;');
+        cardLeft.setAttribute('position', '-0.82 0 0.045');
+        cardLeft.setAttribute('rotation', '0 12 0');
+        cardLeft.setAttribute('width', '0.56');
+        cardLeft.setAttribute('height', '0.70');
+        cardLeft.setAttribute('material', 'transparent: true; opacity: 0.99; depthWrite: false; roughness: 0.2; metalness: 0.05;');
         group.appendChild(cardLeft);
 
         const cardRight = document.createElement('a-plane');
         cardRight.id = 'card-right-' + i;
         cardRight.className = 'clickable';
         cardRight.setAttribute('src', '#canvas-right-' + i);
-        cardRight.setAttribute('position', '0.78 0 0.045');
-        cardRight.setAttribute('rotation', '0 -14 0');
-        cardRight.setAttribute('width', '0.44');
-        cardRight.setAttribute('height', '0.64');
-        cardRight.setAttribute('material', 'transparent: true; opacity: 0.96; depthWrite: false; roughness: 0.12; metalness: 0.1;');
+        cardRight.setAttribute('position', '0.82 0 0.045');
+        cardRight.setAttribute('rotation', '0 -12 0');
+        cardRight.setAttribute('width', '0.56');
+        cardRight.setAttribute('height', '0.70');
+        cardRight.setAttribute('material', 'transparent: true; opacity: 0.99; depthWrite: false; roughness: 0.2; metalness: 0.05;');
         group.appendChild(cardRight);
 
         target.appendChild(group);

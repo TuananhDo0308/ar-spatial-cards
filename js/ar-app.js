@@ -207,14 +207,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   const reticle = document.getElementById('reticle');
   const cameraToast = document.getElementById('camera-toast');
 
-  // Modal Elements (Chuẩn 3 cột dữ liệu Sheet: Mô tả, Lịch sử, Random Fact + Note + Video)
+  // Modal Elements (Video 16:9 tự phát + 3 mục dữ liệu di sản)
   const fullscreenModal = document.getElementById('fullscreen-modal');
   const fullscreenCard = document.getElementById('fullscreen-card');
   const btnCloseModal = document.getElementById('btn-close-modal');
-  const modalImg = document.getElementById('modal-img');
+  const modalVideo = document.getElementById('modal-video');
   const modalTitle = document.getElementById('modal-title');
   const modalBadge = document.getElementById('modal-badge');
-  const modalRatio = document.getElementById('modal-ratio');
   const modalCity = document.getElementById('modal-city');
   const modalDesc = document.getElementById('modal-desc');
   const modalHistorySection = document.getElementById('modal-history-section');
@@ -223,8 +222,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   const modalFact = document.getElementById('modal-fact');
   const modalNoteSection = document.getElementById('modal-note-section');
   const modalNote = document.getElementById('modal-note');
-  const btnModalVideo = document.getElementById('btn-modal-video');
-  const btnModalMap = document.getElementById('btn-modal-map');
 
   // ==========================================================================
   // 0. LOADING PROGRESS CONTROLLER (0% -> 100% REAL STAGE TRACKER)
@@ -570,10 +567,14 @@ document.addEventListener('DOMContentLoaded', async () => {
               const frame = document.getElementById(`target-frame-${idx}`);
               const vidPlane = document.getElementById(`target-video-${idx}`);
               const barTop = document.getElementById(`bar-top-${idx}`);
+              const cardLeft = document.getElementById(`card-left-${idx}`);
+              const cardRight = document.getElementById(`card-right-${idx}`);
               if (group) group.setAttribute('rotation', targetRotationMap[idx]);
               if (frame) frame.setAttribute('height', aspectH.toFixed(4));
               if (vidPlane) vidPlane.setAttribute('height', (aspectH * 1.02).toFixed(4));
-              if (barTop) barTop.setAttribute('position', `0 ${(aspectH / 2 + 0.15).toFixed(3)} 0.035`);
+              if (barTop) barTop.setAttribute('position', `0 ${(aspectH / 2 + 0.17).toFixed(3)} 0.04`);
+              if (cardLeft) cardLeft.setAttribute('position', `-0.82 0 0.045`);
+              if (cardRight) cardRight.setAttribute('position', `0.82 0 0.045`);
             });
           }
           console.log(`✨ [8th Wall SLAM Engine]: Đã cấu hình thành công ${targets.length} Image Targets!`);
@@ -592,59 +593,132 @@ document.addEventListener('DOMContentLoaded', async () => {
     }
   }
 
+  // ==========================================================================
+  // 4.5. CHỐNG ĐÈ THẺ KHI QUÉT POSTER DÀY (SINGLE-FOCUS CENTER-OF-SCREEN LOCK)
+  // ==========================================================================
+  // Trên Backdrop ANLS.pdf các ảnh nằm rất sát nhau -> 8th Wall có thể nhận diện 2-3 ảnh cùng lúc.
+  // Cơ chế này chỉ hiển thị DUY NHẤT 1 ảnh gần tâm màn hình điện thoại nhất (có ngưỡng chống giật),
+  // tự động ẩn thẻ & tạm dừng video của các ảnh bên cạnh để tuyệt đối không bao giờ đè bảng lên nhau!
+  let focusedTargetIdx = null;
+  const _projVec = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
+
+  function getTargetCenterDist(idx) {
+    if (!_projVec || !sceneEl || !sceneEl.camera) return 999;
+    const el = document.getElementById(`target-entity-${idx}`);
+    if (!el || !el.object3D) return 999;
+    el.object3D.getWorldPosition(_projVec);
+    _projVec.project(sceneEl.camera);
+    return Math.hypot(_projVec.x, _projVec.y);
+  }
+
+  function applyFocusedTarget(newFocusIdx) {
+    if (focusedTargetIdx === newFocusIdx) return;
+
+    // Ẩn & tạm dừng video của target cũ
+    if (focusedTargetIdx !== null) {
+      const oldGroup = document.getElementById(`spatial-group-${focusedTargetIdx}`);
+      if (oldGroup) {
+        oldGroup.setAttribute('scale', '0 0 0');
+        oldGroup.setAttribute('visible', 'false');
+      }
+      stopTargetVideo(focusedTargetIdx);
+    }
+
+    focusedTargetIdx = newFocusIdx;
+    currentDetectedTarget = newFocusIdx;
+
+    // Hiện & phát video của target mới đang nằm giữa tầm ngắm
+    if (focusedTargetIdx !== null) {
+      const group = document.getElementById(`spatial-group-${focusedTargetIdx}`);
+      if (group) {
+        group.setAttribute('rotation', targetRotationMap[focusedTargetIdx] || '0 0 -90');
+        group.setAttribute('scale', '1 1 1');
+        group.setAttribute('visible', 'true');
+      }
+      playTargetVideo(focusedTargetIdx);
+
+      const loc = dbLocations[focusedTargetIdx] || dbLocations[String(focusedTargetIdx)];
+      const locName = loc ? loc.name : `Địa điểm #${focusedTargetIdx + 1}`;
+      if (statusText) statusText.textContent = `Đã nhận diện: ${locName}`;
+    }
+  }
+
+  function evaluateFocusedTarget() {
+    if (activeTargets.size === 0) {
+      applyFocusedTarget(null);
+      return;
+    }
+    if (activeTargets.size === 1) {
+      applyFocusedTarget(Array.from(activeTargets)[0]);
+      return;
+    }
+
+    // Nhiều ảnh cùng trong khung hình -> chọn ảnh gần tâm màn hình nhất
+    let bestIdx = null;
+    let bestDist = Infinity;
+    let currentDist = Infinity;
+
+    activeTargets.forEach((idx) => {
+      const d = getTargetCenterDist(idx);
+      if (idx === focusedTargetIdx) currentDist = d;
+      if (d < bestDist) {
+        bestDist = d;
+        bestIdx = idx;
+      }
+    });
+
+    // Ngưỡng trễ (hysteresis 0.14 NDC) giúp không bị nhấp nháy qua lại giữa 2 ảnh sát nhau
+    if (focusedTargetIdx === null || !activeTargets.has(focusedTargetIdx)) {
+      applyFocusedTarget(bestIdx);
+    } else if (bestIdx !== focusedTargetIdx && bestDist + 0.14 < currentDist) {
+      applyFocusedTarget(bestIdx);
+    }
+  }
+
+  // Kiểm tra tiêu điểm mượt mỗi 180ms khi đang thấy từ 2 ảnh trở lên
+  setInterval(() => {
+    if (activeTargets.size > 1 && !isModalOpen) {
+      evaluateFocusedTarget();
+    }
+  }, 180);
+
   function setupTracking(targetIdx) {
     const el = document.getElementById(`target-entity-${targetIdx}`);
     const group = document.getElementById(`spatial-group-${targetIdx}`);
     if (!el || !group) return;
 
-    const getTargetRotation = () => targetRotationMap[targetIdx] || '0 0 0';
+    const getTargetRotation = () => targetRotationMap[targetIdx] || '0 0 -90';
 
     // Khởi tạo góc xoay chuẩn xác theo tỷ lệ target
     group.setAttribute('rotation', getTargetRotation());
 
     const onFound = () => {
-      // Chặn spam sự kiện nếu thẻ đang hiển thị rồi
       if (targetVisibleState[targetIdx]) return;
       targetVisibleState[targetIdx] = true;
 
       group.setAttribute('rotation', getTargetRotation());
-
-      // Phát video với hiệu ứng Living Photo: Ảnh poster tĩnh hiện 0ms ngay tức thì,
-      // video tự động crossfade đè lên ngay khi frame đầu tiên được GPU nạp xong (0ms màn đen)!
-      playTargetVideo(targetIdx);
-
       activeTargets.add(targetIdx);
-      currentDetectedTarget = targetIdx;
+
       if (statusDot) statusDot.classList.add('active');
       if (reticle) reticle.classList.add('hidden');
 
-      const loc = dbLocations[targetIdx] || dbLocations[String(targetIdx)];
-      const locName = loc ? loc.name : `Địa điểm #${targetIdx + 1}`;
-
-      if (statusText) {
-        if (activeTargets.size === 1) {
-          statusText.textContent = `Đã nhận diện: ${locName}`;
-        } else {
-          statusText.textContent = `Đang quét: ${activeTargets.size} địa danh`;
-        }
-      }
-
-      // Khóa tỉ lệ 1:1 chuẩn xác theo kích thước thật của ảnh ngoài đời
-      group.setAttribute('scale', '1 1 1');
-      group.setAttribute('visible', 'true');
+      // Chỉ hiện đúng 1 ảnh gần tâm camera nhất (chống đè thẻ trên Backdrop)
+      evaluateFocusedTarget();
     };
 
     const onLost = () => {
-      // Chặn spam sự kiện nếu thẻ đang ẩn rồi
       if (!targetVisibleState[targetIdx]) return;
       targetVisibleState[targetIdx] = false;
 
-      // Tạm dừng video và ẩn plane video để nhường poster cho lần quét tiếp theo
-      stopTargetVideo(targetIdx);
-
       activeTargets.delete(targetIdx);
+      stopTargetVideo(targetIdx);
       group.setAttribute('scale', '0 0 0');
       group.setAttribute('visible', 'false');
+
+      if (focusedTargetIdx === targetIdx) {
+        focusedTargetIdx = null;
+      }
+      evaluateFocusedTarget();
 
       if (activeTargets.size === 0) {
         if (statusDot) statusDot.classList.remove('active');
@@ -654,10 +728,6 @@ document.addEventListener('DOMContentLoaded', async () => {
             : 'Hướng camera vào ảnh trên bảng';
         }
         if (reticle) reticle.classList.remove('hidden');
-      } else {
-        if (statusText) {
-          statusText.textContent = `Đang quét: ${activeTargets.size} địa danh`;
-        }
       }
     };
 
@@ -701,15 +771,33 @@ document.addEventListener('DOMContentLoaded', async () => {
         return;
       }
 
-      // Điền dữ liệu vào Modal chuẩn Sheet ANLS 2026 (Mô tả • Lịch sử • Random Fact • Note • Video)
-      if (modalImg) {
-        modalImg.src = data.image_url || data.imageUrl || FALLBACK_TARGET_IMAGES[targetIdx] || 'assets/card-hoian.jpg';
+      // Điền dữ liệu vào Modal: Video 16:9 chạy trực tiếp ở đầu thẻ + 3 phần thông tin di sản
+      if (modalVideo) {
+        const posterUrl = data.image_url || data.imageUrl || FALLBACK_TARGET_IMAGES[targetIdx] || 'assets/locations/loc-00.jpg';
+        const videoSrc = data.video_url || data.videoUrl || '';
+        modalVideo.poster = posterUrl;
+        if (videoSrc) {
+          if (modalVideo.getAttribute('src') !== videoSrc) {
+            modalVideo.setAttribute('src', videoSrc);
+            modalVideo.load();
+          }
+          modalVideo.currentTime = 0;
+          const p = modalVideo.play();
+          if (p !== undefined) p.catch(() => {});
+        } else {
+          modalVideo.removeAttribute('src');
+          modalVideo.load();
+        }
       }
       if (modalTitle) modalTitle.textContent = data.name || `Địa điểm #${targetIdx + 1}`;
       if (modalBadge) {
         const reg = data.region || 'Việt Nam';
-        const dotColor = reg === 'Miền Trung' ? '#fcd34d' : (reg === 'Miền Nam' ? '#7dd3fc' : '#6ee7b7');
-        modalBadge.innerHTML = `<span class="lg-dot" style="background:${dotColor};"></span><span>${reg}</span>`;
+        const regionColor = reg === 'Miền Trung' ? '#C7832B' : (reg === 'Miền Nam' ? '#286936' : '#941B1E');
+        modalBadge.textContent = reg;
+        modalBadge.style.background = regionColor;
+        if (fullscreenCard) {
+          fullscreenCard.style.setProperty('--heritage-accent', regionColor);
+        }
       }
 
       if (modalCity) {
@@ -744,33 +832,13 @@ document.addEventListener('DOMContentLoaded', async () => {
         if (noteText) {
           modalNoteSection.style.display = 'block';
           if (/^https?:\/\//i.test(noteText)) {
-            modalNote.innerHTML = `<a href="${noteText}" target="_blank" rel="noopener noreferrer" style="color:#38bdf8;text-decoration:underline;word-break:break-all;">${noteText}</a>`;
+            modalNote.innerHTML = `<a href="${noteText}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;word-break:break-all;">${noteText}</a>`;
           } else {
             modalNote.textContent = noteText;
           }
         } else {
           modalNoteSection.style.display = 'none';
         }
-      }
-
-      const vidLink = data.video_drive_url || data.video_url || '';
-      if (btnModalVideo) {
-        if (vidLink) {
-          btnModalVideo.style.display = 'inline-flex';
-          btnModalVideo.href = vidLink;
-        } else {
-          btnModalVideo.style.display = 'none';
-        }
-      }
-
-      // Map Query & Click
-      const mapQuery = data.map_query || data.mapQuery || `${data.name}, ${data.province || ''}`;
-      if (btnModalMap) {
-        btnModalMap.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`;
-        btnModalMap.onclick = (e) => {
-          e.stopPropagation();
-          window.open(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(mapQuery)}`, '_blank');
-        };
       }
 
       // Hiển thị modal với hiệu ứng Scale & Fade mượt mà chuẩn 60 FPS
@@ -812,6 +880,12 @@ document.addEventListener('DOMContentLoaded', async () => {
   function closeFullView() {
     if (!isModalOpen) return;
     isModalOpening = true;
+
+    if (modalVideo) {
+      try {
+        modalVideo.pause();
+      } catch (e) {}
+    }
 
     fullscreenCard.style.transition = 'transform 0.22s cubic-bezier(0.25, 1, 0.35, 1), opacity 0.18s ease';
     fullscreenCard.style.transform = 'translateY(12px) scale(0.96)';
@@ -879,15 +953,14 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     raycaster.setFromCamera(pointer, camera);
 
-    // Gom các Mesh của các target đang được hiển thị
+    // Chỉ kiểm tra va chạm trên target đang hiển thị tiêu điểm (tránh chạm nhầm ảnh bên cạnh bị ẩn)
     candidateMeshes.length = 0;
-    for (let idx = 0; idx < totalTargetSlots; idx++) {
+    const indicesToCheck = focusedTargetIdx !== null ? [focusedTargetIdx] : [];
+    for (let k = 0; k < indicesToCheck.length; k++) {
+      const idx = indicesToCheck[k];
       const group = document.getElementById(`spatial-group-${idx}`);
       if (!group) continue;
-
-      // Kiểm tra target đang hoạt động hoặc đang hiển thị trên màn hình
-      const isVisible = targetVisibleState[idx] || activeTargets.has(idx) || group.getAttribute('visible') === 'true';
-      if (isVisible) {
+      if (group.getAttribute('visible') === 'true') {
         ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
           const el = document.getElementById(prefix + idx);
           if (el && el.object3D) {

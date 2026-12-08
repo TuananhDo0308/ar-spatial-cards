@@ -750,3 +750,154 @@ body {
   padding-top: 14px;
   border-top: 1px solid rgba(255, 255, 255, 0.10);
 }
+
+/* ==========================================================================
+   9. HERITAGE MODAL STYLE (TRIỂN LÃM DI SẢN ĐỒNG BỘ BACKDROP ANLS.PDF)
+   ========================================================================== */
+.heritage-modal-card {
+  --heritage-accent: #941B1E;
+  background:
+    radial-gradient(85% 40% at 50% 0%, rgba(212, 168, 83, 0.22) 0%, transparent 70%),
+    linear-gradient(168deg, #FDF8E7 0%, #F7EBC7 52%, #EEDBA7 100%) !important;
+  border: 2.5px solid var(--heritage-accent) !important;
+  box-shadow:
+    inset 0 0 0 5px rgba(253, 248, 231, 0.92),
+    inset 0 0 0 6.5px rgba(198, 151, 73, 0.78),
+    0 32px 80px rgba(20, 12, 5, 0.62) !important;
+  border-radius: 20px !important;
+  color: #2B1E14;
+}
+
+.heritage-close-btn {
+  background: rgba(30, 20, 12, 0.76) !important;
+  border: 1.5px solid #D4A853 !important;
+  color: #FDF8E7 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.38) !important;
+}
+
+.heritage-hero-wrap {
+  position: relative;
+  width: 100%;
+  background: #140E08;
+  flex-shrink: 0;
+}
+
+.modal-hero-video {
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  max-height: 245px;
+  object-fit: cover;
+  display: block;
+  background: #140E08;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.heritage-hero-gold-bar {
+  height: 3.5px;
+  width: 100%;
+  background: linear-gradient(90deg, var(--heritage-accent), #D4A853 50%, var(--heritage-accent));
+}
+
+.heritage-modal-body {
+  padding: 20px 24px 28px 24px !important;
+}
+
+.heritage-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.heritage-region-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 13px;
+  border-radius: 6px;
+  font-size: 0.74rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  color: #FDF8E7;
+  background: var(--heritage-accent);
+  box-shadow: 0 2px 8px rgba(43, 30, 20, 0.18);
+}
+
+.heritage-city-inline {
+  font-size: 0.84rem;
+  font-weight: 700;
+  color: #6A513B;
+}
+
+.heritage-modal-title {
+  font-family: Georgia, "Times New Roman", serif !important;
+  color: #1E140C !important;
+  font-size: 1.56rem !important;
+  line-height: 1.25 !important;
+  letter-spacing: -0.015em !important;
+  margin: 0 0 14px 0 !important;
+}
+
+.heritage-ornament-divider {
+  position: relative;
+  height: 1px;
+  background: linear-gradient(90deg, rgba(198, 151, 73, 0.15), rgba(176, 128, 48, 0.72), rgba(198, 151, 73, 0.15));
+  margin-bottom: 16px;
+}
+
+.heritage-ornament-divider span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: 8px;
+  background: #C69749;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.heritage-section-block {
+  padding: 12px 0;
+}
+
+.heritage-section-block + .heritage-section-block {
+  border-top: 1px solid rgba(198, 151, 73, 0.36);
+}
+
+.heritage-section-label {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.94rem;
+  font-weight: 700;
+  color: var(--heritage-accent);
+  margin-bottom: 6px;
+  letter-spacing: 0.01em;
+}
+
+.heritage-desc {
+  font-size: 0.92rem;
+  line-height: 1.68;
+  color: #2B1E14;
+}
+
+.heritage-fact-box {
+  margin: 12px 0 6px 0;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: rgba(198, 151, 73, 0.14);
+  border: 1px solid rgba(198, 151, 73, 0.42);
+  border-left: 4px solid var(--heritage-accent);
+}
+
+.heritage-note-text {
+  font-size: 0.84rem;
+  color: #5C4632;
+  line-height: 1.55;
+}
+
+.heritage-note-text a {
+  color: var(--heritage-accent) !important;
+  font-weight: 600;
+}

@@ -29,3 +29,6 @@ package-lock.json
 
 
 
+
+# Design reference PDF (not needed in web bundle)
+Backdrop ANLS.pdf

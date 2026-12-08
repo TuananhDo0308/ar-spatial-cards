@@ -1,10 +1,14 @@
 /**
  * ============================================================================
- * canvas-renderer.js - Optical Liquid Glass AR Cards (Aceternity / iOS 26)
+ * canvas-renderer.js - Thẻ AR 3D Phong Cách Di Sản (Backdrop ANLS.pdf)
  * ============================================================================
- * - Translucent optical glass panes with specular lens bevel & subtle prism rim
- * - Quiet sentence-case typography, zero emoji clutter, zero neon stripes
- * - Adaptive layout for Sheet [ANLS 2026]: Mô tả, Lịch sử, Sự thật thú vị
+ * Thiết kế đồng bộ 100% với Backdrop ANLS 2026:
+ * - Nền giấy dó kem vàng ấm (#FDF7E4 -> #F2E2B6) + hoa văn Trống Đồng Đông Sơn mờ
+ * - Bảng màu 3 miền chuẩn chú thích trên Backdrop:
+ *     + Miền Bắc:   Đỏ Son Di Sản  (#941B1E)
+ *     + Miền Trung: Vàng Đất Di Sản (#C7832B)
+ *     + Miền Nam:   Xanh Lá Di Sản  (#286936)
+ * - Khung viền kép truyền thống + dải tiêu đề đặc màu vùng miền + chữ nâu mực (#2B1E14)
  */
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
@@ -25,18 +29,35 @@ if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D
   };
 }
 
-const CANVAS_FONT_STACK =
-  '-apple-system, BlinkMacSystemFont, "SF Pro Display", "Inter", "Plus Jakarta Sans", sans-serif';
+const HERITAGE_SANS =
+  '"Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+const HERITAGE_SERIF =
+  'Georgia, "Times New Roman", "Noto Serif", serif';
 
-const REGION_DOT_COLOR = {
-  'Miền Bắc': '#6ee7b7',
-  'Miền Trung': '#fcd34d',
-  'Miền Nam': '#7dd3fc'
+const REGION_PALETTE = {
+  'Miền Bắc': {
+    primary: '#941B1E',
+    dark: '#6D1114',
+    gold: '#C69749',
+    soft: 'rgba(148, 27, 30, 0.10)'
+  },
+  'Miền Trung': {
+    primary: '#C7832B',
+    dark: '#925B16',
+    gold: '#C69749',
+    soft: 'rgba(199, 131, 43, 0.12)'
+  },
+  'Miền Nam': {
+    primary: '#286936',
+    dark: '#1B4A25',
+    gold: '#C69749',
+    soft: 'rgba(40, 105, 54, 0.10)'
+  }
 };
 
-function getRegionDotColor(data) {
-  if (!data) return '#6ee7b7';
-  return REGION_DOT_COLOR[data.region] || '#6ee7b7';
+function getRegionTheme(data) {
+  const reg = data && data.region ? data.region : 'Miền Bắc';
+  return REGION_PALETTE[reg] || REGION_PALETTE['Miền Bắc'];
 }
 
 function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 8) {
@@ -81,150 +102,192 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 8) {
   return curY;
 }
 
-let _frostPatternCanvas = null;
-function getFrostPattern(ctx) {
-  if (!_frostPatternCanvas && typeof document !== 'undefined') {
-    const c = document.createElement('canvas');
-    c.width = 96;
-    c.height = 96;
-    const g = c.getContext('2d');
-    const img = g.createImageData(96, 96);
-    const d = img.data;
-    for (let i = 0; i < d.length; i += 4) {
-      const v = 215 + Math.floor(Math.random() * 40);
-      d[i] = v;
-      d[i + 1] = v;
-      d[i + 2] = 255;
-      d[i + 3] = Math.floor(Math.random() * 24);
-    }
-    g.putImageData(img, 0, 0);
-    _frostPatternCanvas = c;
+/**
+ * Vẽ hoa văn Trống Đồng Đông Sơn mờ chìm trên nền giấy dó (giống Backdrop ANLS.pdf)
+ */
+function drawDongSonWatermark(ctx, cx, cy, maxR) {
+  ctx.save();
+  ctx.strokeStyle = 'rgba(186, 139, 54, 0.14)';
+  ctx.fillStyle = 'rgba(186, 139, 54, 0.10)';
+
+  // Các vòng tròn đồng tâm
+  [0.24, 0.42, 0.62, 0.80, 0.96].forEach((ratio, idx) => {
+    ctx.beginPath();
+    ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
+    ctx.lineWidth = idx % 2 === 0 ? 2 : 1.2;
+    ctx.stroke();
+  });
+
+  // Ngôi sao mặt trời 12 cánh ở tâm
+  const rays = 12;
+  ctx.beginPath();
+  for (let i = 0; i < rays * 2; i++) {
+    const r = i % 2 === 0 ? maxR * 0.23 : maxR * 0.10;
+    const angle = (i * Math.PI) / rays - Math.PI / 2;
+    const px = cx + Math.cos(angle) * r;
+    const py = cy + Math.sin(angle) * r;
+    if (i === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
   }
-  return _frostPatternCanvas ? ctx.createPattern(_frostPatternCanvas, 'repeat') : null;
+  ctx.closePath();
+  ctx.fill();
+
+  // Họa tiết răng cưa trên vành trống
+  const teeth = 36;
+  ctx.beginPath();
+  for (let i = 0; i < teeth; i++) {
+    const a1 = (i * 2 * Math.PI) / teeth;
+    const a2 = ((i + 0.5) * 2 * Math.PI) / teeth;
+    const a3 = ((i + 1) * 2 * Math.PI) / teeth;
+    ctx.moveTo(cx + Math.cos(a1) * maxR * 0.63, cy + Math.sin(a1) * maxR * 0.63);
+    ctx.lineTo(cx + Math.cos(a2) * maxR * 0.78, cy + Math.sin(a2) * maxR * 0.78);
+    ctx.lineTo(cx + Math.cos(a3) * maxR * 0.63, cy + Math.sin(a3) * maxR * 0.63);
+  }
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
+  ctx.restore();
 }
 
 /**
- * Optical Liquid Glass Surface for Canvas 2D — High-frost milky liquid lens feel
+ * Vẽ khung thẻ giấy dó truyền thống (Nền kem vàng ấm + viền kép + 4 góc di sản)
  */
-function drawLiquidGlassSurface(ctx, x, y, w, h, radius) {
+function drawHeritagePanel(ctx, x, y, w, h, radius, theme, headerH = 0) {
   ctx.save();
 
-  // 1. Thick frosted liquid glass base (higher milky frost + clean contrast over camera)
-  const baseGrad = ctx.createLinearGradient(x, y, x + w * 0.4, y + h);
-  baseGrad.addColorStop(0, 'rgba(232, 240, 252, 0.34)');
-  baseGrad.addColorStop(0.24, 'rgba(42, 52, 72, 0.56)');
-  baseGrad.addColorStop(0.68, 'rgba(24, 32, 48, 0.60)');
-  baseGrad.addColorStop(1, 'rgba(210, 226, 248, 0.24)');
-  ctx.fillStyle = baseGrad;
+  // 1. Nền giấy dó kem vàng ấm (chuẩn nền Backdrop ANLS.pdf)
+  const paperGrad = ctx.createLinearGradient(x, y, x + w * 0.25, y + h);
+  paperGrad.addColorStop(0, '#FDF8E7');
+  paperGrad.addColorStop(0.55, '#F8ECC9');
+  paperGrad.addColorStop(1, '#F1DFB0');
+  ctx.fillStyle = paperGrad;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
 
-  // 2. Frosted diffusion haze + fine crystalline frost grain + curved lens highlights
+  // 2. Clip bên trong để vẽ hoa văn Trống Đồng + dải header màu vùng miền
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.clip();
 
-  // Uniform milky frost veil (gives thick frosted-glass diffusion)
-  ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
-  ctx.fillRect(x, y, w, h);
+  // Hoa văn Trống Đồng mờ đặt lệch tinh tế
+  drawDongSonWatermark(ctx, x + w * 0.5, y + h * 0.58, Math.min(w, h) * 0.58);
 
-  // Subtle crystalline frost micro-grain
-  const frostPat = getFrostPattern(ctx);
-  if (frostPat) {
-    ctx.fillStyle = frostPat;
-    ctx.fillRect(x, y, w, h);
+  // Dải Header đặc màu vùng miền (giống thanh chú thích dưới ảnh trong Backdrop ANLS.pdf)
+  if (headerH > 0) {
+    const hdrGrad = ctx.createLinearGradient(x, y, x + w, y + headerH);
+    hdrGrad.addColorStop(0, theme.primary);
+    hdrGrad.addColorStop(1, theme.dark);
+    ctx.fillStyle = hdrGrad;
+    ctx.fillRect(x, y, w, headerH);
+
+    // Đường chỉ vàng kim tách dải header với nền giấy dó
+    ctx.fillStyle = '#D4A853';
+    ctx.fillRect(x, y + headerH - 3, w, 3);
   }
-
-  // Top-left luminous water-lens reflection
-  const lensSheen = ctx.createRadialGradient(x + w * 0.18, y + h * 0.02, 10, x + w * 0.24, y + h * 0.14, w * 0.90);
-  lensSheen.addColorStop(0, 'rgba(255, 255, 255, 0.48)');
-  lensSheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.15)');
-  lensSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = lensSheen;
-  ctx.fillRect(x, y, w, h);
-
-  // Diagonal glossy liquid reflection band
-  const diagSheen = ctx.createLinearGradient(x, y, x + w, y + h * 0.65);
-  diagSheen.addColorStop(0, 'rgba(255, 255, 255, 0.18)');
-  diagSheen.addColorStop(0.35, 'rgba(255, 255, 255, 0.04)');
-  diagSheen.addColorStop(0.65, 'rgba(186, 230, 253, 0.11)');
-  diagSheen.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = diagSheen;
-  ctx.fillRect(x, y, w, h);
-
-  // Bottom-right chromatic ice-blue refraction edge
-  const prismGlint = ctx.createRadialGradient(x + w * 0.88, y + h * 0.96, 6, x + w * 0.84, y + h * 0.90, w * 0.68);
-  prismGlint.addColorStop(0, 'rgba(147, 197, 253, 0.30)');
-  prismGlint.addColorStop(0.45, 'rgba(186, 230, 253, 0.09)');
-  prismGlint.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = prismGlint;
-  ctx.fillRect(x, y, w, h);
-
-  // Inner curved top bevel specular arc
-  const innerBevel = ctx.createLinearGradient(x, y, x, y + 52);
-  innerBevel.addColorStop(0, 'rgba(255, 255, 255, 0.40)');
-  innerBevel.addColorStop(0.5, 'rgba(255, 255, 255, 0.10)');
-  innerBevel.addColorStop(1, 'rgba(255, 255, 255, 0)');
-  ctx.fillStyle = innerBevel;
-  ctx.fillRect(x, y, w, 52);
   ctx.restore();
 
-  // 3. Outer crisp double-bevel glass rim
-  const rimGrad = ctx.createLinearGradient(x, y, x + w, y + h);
-  rimGrad.addColorStop(0, 'rgba(255, 255, 255, 0.88)');
-  rimGrad.addColorStop(0.30, 'rgba(255, 255, 255, 0.38)');
-  rimGrad.addColorStop(0.68, 'rgba(255, 255, 255, 0.20)');
-  rimGrad.addColorStop(1, 'rgba(191, 219, 254, 0.58)');
-
-  ctx.strokeStyle = rimGrad;
-  ctx.lineWidth = 2.6;
+  // 3. Viền ngoài màu vùng miền sắc nét
+  ctx.strokeStyle = theme.primary;
+  ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
+  ctx.stroke();
+
+  // 4. Viền trong màu vàng đồng truyền thống
+  ctx.strokeStyle = 'rgba(198, 151, 73, 0.72)';
+  ctx.lineWidth = 1.6;
+  ctx.beginPath();
+  ctx.roundRect(x + 9, y + 9, w - 18, h - 18, Math.max(4, radius - 6));
+  ctx.stroke();
+
+  // 5. 4 góc trang trí chữ L vàng đồng ở phần thân thẻ
+  const m = 18;
+  const cLen = 14;
+  const topCornerY = headerH > 0 ? y + headerH + 14 : y + m;
+  ctx.strokeStyle = 'rgba(176, 128, 48, 0.65)';
+  ctx.lineWidth = 2;
+  ctx.beginPath();
+  // Top-left (dưới header)
+  ctx.moveTo(x + m, topCornerY + cLen);
+  ctx.lineTo(x + m, topCornerY);
+  ctx.lineTo(x + m + cLen, topCornerY);
+  // Top-right
+  ctx.moveTo(x + w - m - cLen, topCornerY);
+  ctx.lineTo(x + w - m, topCornerY);
+  ctx.lineTo(x + w - m, topCornerY + cLen);
+  // Bottom-left
+  ctx.moveTo(x + m, y + h - m - cLen);
+  ctx.lineTo(x + m, y + h - m);
+  ctx.lineTo(x + m + cLen, y + h - m);
+  // Bottom-right
+  ctx.moveTo(x + w - m - cLen, y + h - m);
+  ctx.lineTo(x + w - m, y + h - m);
+  ctx.lineTo(x + w - m, y + h - m - cLen);
   ctx.stroke();
 
   ctx.restore();
 }
 
-function drawGlassPill(ctx, x, y, w, h, radius, solid = false) {
+function drawGoldDivider(ctx, x1, y, x2) {
   ctx.save();
-  if (solid) {
-    const grad = ctx.createLinearGradient(x, y, x, y + h);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.94)');
-    grad.addColorStop(1, 'rgba(241, 245, 249, 0.84)');
-    ctx.fillStyle = grad;
-  } else {
-    const grad = ctx.createLinearGradient(x, y, x, y + h);
-    grad.addColorStop(0, 'rgba(255, 255, 255, 0.16)');
-    grad.addColorStop(1, 'rgba(255, 255, 255, 0.07)');
-    ctx.fillStyle = grad;
-  }
-  ctx.beginPath();
-  ctx.roundRect(x, y, w, h, radius);
-  ctx.fill();
-
-  ctx.strokeStyle = solid ? 'rgba(255, 255, 255, 0.95)' : 'rgba(255, 255, 255, 0.28)';
-  ctx.lineWidth = 1.3;
-  ctx.stroke();
-  ctx.restore();
-}
-
-function drawHairline(ctx, x1, y, x2) {
   const g = ctx.createLinearGradient(x1, y, x2, y);
-  g.addColorStop(0, 'rgba(255, 255, 255, 0.02)');
-  g.addColorStop(0.5, 'rgba(255, 255, 255, 0.18)');
-  g.addColorStop(1, 'rgba(255, 255, 255, 0.02)');
+  g.addColorStop(0, 'rgba(198, 151, 73, 0.08)');
+  g.addColorStop(0.5, 'rgba(176, 128, 48, 0.65)');
+  g.addColorStop(1, 'rgba(198, 151, 73, 0.08)');
   ctx.strokeStyle = g;
-  ctx.lineWidth = 1;
+  ctx.lineWidth = 1.5;
   ctx.beginPath();
   ctx.moveTo(x1, y);
   ctx.lineTo(x2, y);
   ctx.stroke();
+
+  // Hình thoi nhỏ ở chính giữa đường phân cách
+  const midX = (x1 + x2) / 2;
+  ctx.fillStyle = '#C69749';
+  ctx.beginPath();
+  ctx.moveTo(midX, y - 4);
+  ctx.lineTo(midX + 5, y);
+  ctx.lineTo(midX, y + 4);
+  ctx.lineTo(midX - 5, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.restore();
+}
+
+function drawHeritageButton(ctx, x, y, w, h, label, theme, filled = true) {
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(x, y, w, h, 10);
+  if (filled) {
+    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
+    grad.addColorStop(0, theme.primary);
+    grad.addColorStop(1, theme.dark);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.strokeStyle = '#D4A853';
+    ctx.lineWidth = 1.5;
+    ctx.stroke();
+    ctx.fillStyle = '#FDF8E7';
+  } else {
+    ctx.fillStyle = 'rgba(253, 248, 231, 0.72)';
+    ctx.fill();
+    ctx.strokeStyle = theme.primary;
+    ctx.lineWidth = 2;
+    ctx.stroke();
+    ctx.fillStyle = theme.primary;
+  }
+
+  ctx.font = `800 28px ${HERITAGE_SANS}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(label, x + w / 2, y + h / 2);
+  ctx.restore();
 }
 
 /**
- * 1. TOP BAR (960x220): Quiet Liquid Glass title pill
+ * 1. TOP BAR (960x224): Bảng danh hiệu Di sản gọn đẹp, chữ to rõ nét
  */
 function drawTopBar(canvasId, data) {
   if (!data) return;
@@ -232,227 +295,180 @@ function drawTopBar(canvasId, data) {
   if (!canvas) return;
 
   canvas.width = 960;
-  canvas.height = 220;
+  canvas.height = 224;
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
-  const dotColor = getRegionDotColor(data);
+  const theme = getRegionTheme(data);
 
   ctx.clearRect(0, 0, w, h);
-  drawLiquidGlassSurface(ctx, 10, 10, w - 20, h - 20, 38);
+  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 18, theme, 62);
 
-  // Row 1: Quiet region pill (sentence case) + province
-  const regionText = String(data.region || 'Việt Nam').trim();
-  ctx.font = `600 17px ${CANVAS_FONT_STACK}`;
-  const regionW = ctx.measureText(regionText).width + 48;
-  drawGlassPill(ctx, 34, 28, regionW, 38, 19, false);
+  // Dải Header: Vùng miền (trái) & Tỉnh/TP (phải)
+  const regionText = String(data.region || 'Việt Nam').trim().toUpperCase();
+  const provinceText = String(data.province || data.city || 'Việt Nam').trim();
 
-  ctx.fillStyle = dotColor;
-  ctx.beginPath();
-  ctx.arc(54, 47, 4.5, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.92)';
+  ctx.fillStyle = '#FDF8E7';
+  ctx.font = `800 25px ${HERITAGE_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText(regionText, 68, 47);
+  ctx.fillText(regionText, 32, 39);
 
-  // Province on the right (clean text, no pin emoji)
-  const provinceText = String(data.province || data.city || 'Việt Nam').trim();
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.68)';
-  ctx.font = `500 19px ${CANVAS_FONT_STACK}`;
+  ctx.fillStyle = '#FDF8E7';
+  ctx.font = `700 24px ${HERITAGE_SANS}`;
   ctx.textAlign = 'right';
   ctx.textBaseline = 'middle';
-  ctx.fillText(provinceText, w - 36, 47);
+  ctx.fillText(provinceText, w - 32, 39);
 
-  // Row 2: Location Name (editorial display)
+  // Tên địa điểm lớn, tự co chữ vừa khít lề
   const nameText = String(data.name || '').trim();
-  let fontSize = 38;
-  ctx.font = `700 ${fontSize}px ${CANVAS_FONT_STACK}`;
-  while (ctx.measureText(nameText).width > w - 72 && fontSize > 22) {
-    fontSize -= 1;
-    ctx.font = `700 ${fontSize}px ${CANVAS_FONT_STACK}`;
+  let fontSize = 50;
+  ctx.font = `700 ${fontSize}px ${HERITAGE_SERIF}`;
+  while (ctx.measureText(nameText).width > w - 72 && fontSize > 28) {
+    fontSize -= 2;
+    ctx.font = `700 ${fontSize}px ${HERITAGE_SERIF}`;
   }
 
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
+  ctx.fillStyle = '#1E140C';
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(nameText, 36, 122);
+  ctx.fillText(nameText, w / 2, 124);
 
-  // Row 3: Quiet hint
-  drawHairline(ctx, 36, 166, w - 36);
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.54)';
-  ctx.font = `500 15px ${CANVAS_FONT_STACK}`;
-  ctx.textAlign = 'left';
+  drawGoldDivider(ctx, 44, 166, w - 44);
+
+  ctx.fillStyle = '#4E3824';
+  ctx.font = `700 20px ${HERITAGE_SANS}`;
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Chạm vào thẻ để xem đầy đủ thông tin', 36, 188);
+  ctx.fillText('Chạm vào thẻ để đọc chi tiết', w / 2, 192);
 }
 
 /**
- * 2. LEFT CARD (520x760): Mô tả (Liquid Glass editorial sheet)
+ * 2. LEFT CARD (640x800): MÔ TẢ (Đặt dưới ảnh, chữ to 26-29px vừa khít khung)
  */
 function drawLeftCard(canvasId, data) {
   if (!data) return;
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
 
-  canvas.width = 520;
-  canvas.height = 760;
+  canvas.width = 640;
+  canvas.height = 800;
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
+  const theme = getRegionTheme(data);
 
   ctx.clearRect(0, 0, w, h);
-  drawLiquidGlassSurface(ctx, 10, 10, w - 20, h - 20, 38);
+  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 18, theme, 94);
 
-  // Clean sentence-case heading
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
-  ctx.font = `700 22px ${CANVAS_FONT_STACK}`;
+  ctx.fillStyle = '#FDF8E7';
+  ctx.font = `700 36px ${HERITAGE_SERIF}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Mô tả', 38, 56);
+  ctx.fillText('Mô tả di sản', 32, 55);
 
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.50)';
-  ctx.font = `500 15px ${CANVAS_FONT_STACK}`;
-  ctx.fillText('Kiến trúc và nét đặc sắc', 38, 84);
-
-  drawHairline(ctx, 38, 108, w - 38);
-
-  // Body text directly on clean liquid glass (no nested box-in-box!)
   const desc = String(data.description || data.full_desc || 'Đang cập nhật mô tả.').trim();
-  let fontSize = 19;
-  let lineHeight = 30;
-  let maxLines = 16;
-  if (desc.length > 320) {
-    fontSize = 17;
-    lineHeight = 27;
-    maxLines = 18;
-  }
-  if (desc.length > 480) {
-    fontSize = 16;
-    lineHeight = 25;
-    maxLines = 20;
+  let fontSize = 29;
+  let lineHeight = 41;
+  let maxLines = 12;
+  if (desc.length > 260) {
+    fontSize = 26.5;
+    lineHeight = 38;
+    maxLines = 13;
   }
 
-  ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
-  ctx.font = `400 ${fontSize}px ${CANVAS_FONT_STACK}`;
+  ctx.fillStyle = '#1E140C';
+  ctx.font = `600 ${fontSize}px ${HERITAGE_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'alphabetic';
-  wrapText(ctx, desc, 38, 148, w - 76, lineHeight, maxLines);
+  wrapText(ctx, desc, 32, 152, w - 64, lineHeight, maxLines);
 
-  // Solid frosted pill CTA
-  const btnY = h - 84;
-  drawGlassPill(ctx, 36, btnY, w - 72, 52, 26, true);
-  ctx.fillStyle = '#090b10';
-  ctx.font = `600 17px ${CANVAS_FONT_STACK}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('Xem chi tiết', w / 2, btnY + 26);
+  drawHeritageButton(ctx, 32, h - 94, w - 64, 60, 'Xem chi tiết', theme, true);
 }
 
 /**
- * 3. RIGHT CARD (520x760): Lịch sử & Sự thật thú vị (Adaptive clean layout)
+ * 3. RIGHT CARD (640x800): LỊCH SỬ & SỰ THẬT THÚ VỊ (Đặt dưới ảnh, chữ to 25-29px)
  */
 function drawRightCard(canvasId, data) {
   if (!data) return;
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
 
-  canvas.width = 520;
-  canvas.height = 760;
+  canvas.width = 640;
+  canvas.height = 800;
   const ctx = canvas.getContext('2d');
   const w = canvas.width;
   const h = canvas.height;
+  const theme = getRegionTheme(data);
 
   ctx.clearRect(0, 0, w, h);
-  drawLiquidGlassSurface(ctx, 10, 10, w - 20, h - 20, 38);
+  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 18, theme, 94);
+
+  ctx.fillStyle = '#FDF8E7';
+  ctx.font = `700 36px ${HERITAGE_SERIF}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('Lịch sử & Dấu ấn', 32, 55);
 
   const historyText = String(data.history || '').trim();
   const factText = String(data.random_fact || '').trim();
 
   if (historyText && factText) {
-    // Section 1: Lịch sử
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
-    ctx.font = `700 21px ${CANVAS_FONT_STACK}`;
+    ctx.fillStyle = theme.primary;
+    ctx.font = `700 28px ${HERITAGE_SERIF}`;
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Lịch sử', 38, 56);
-
-    const hFont = historyText.length > 260 ? 16 : 17;
-    const hLine = historyText.length > 260 ? 24 : 26;
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.84)';
-    ctx.font = `400 ${hFont}px ${CANVAS_FONT_STACK}`;
     ctx.textBaseline = 'alphabetic';
-    const nextY = wrapText(ctx, historyText, 38, 96, w - 76, hLine, 10);
+    ctx.fillText('Lịch sử & Giai thoại', 32, 144);
 
-    const divY = Math.max(nextY + 14, 365);
-    drawHairline(ctx, 38, divY, w - 38);
+    ctx.fillStyle = '#1E140C';
+    ctx.font = `600 25.5px ${HERITAGE_SANS}`;
+    const nextY = wrapText(ctx, historyText, 32, 184, w - 64, 35, 5);
 
-    // Section 2: Sự thật thú vị
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
-    ctx.font = `700 21px ${CANVAS_FONT_STACK}`;
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Sự thật thú vị', 38, divY + 34);
+    const divY = Math.max(nextY + 12, 392);
+    drawGoldDivider(ctx, 32, divY, w - 32);
 
-    const fFont = factText.length > 260 ? 16 : 17;
-    const fLine = factText.length > 260 ? 24 : 26;
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.84)';
-    ctx.font = `400 ${fFont}px ${CANVAS_FONT_STACK}`;
-    ctx.textBaseline = 'alphabetic';
-    const availLines = Math.max(5, Math.floor((h - 108 - (divY + 68)) / fLine));
-    wrapText(ctx, factText, 38, divY + 72, w - 76, fLine, availLines);
+    ctx.fillStyle = theme.primary;
+    ctx.font = `700 28px ${HERITAGE_SERIF}`;
+    ctx.fillText('Sự thật thú vị', 32, divY + 42);
+
+    ctx.fillStyle = '#1E140C';
+    ctx.font = `600 25.5px ${HERITAGE_SANS}`;
+    const availLines = Math.max(4, Math.floor((h - 106 - (divY + 80)) / 35));
+    wrapText(ctx, factText, 32, divY + 80, w - 64, 35, availLines);
   } else if (historyText || factText) {
     const isHist = Boolean(historyText);
-    const title = isHist ? 'Lịch sử' : 'Sự thật thú vị';
-    const sub = isHist ? 'Giai thoại và dấu mốc' : 'Điểm thú vị ít người biết';
+    const label = isHist ? 'Lịch sử & Giai thoại' : 'Sự thật thú vị';
     const body = isHist ? historyText : factText;
 
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
-    ctx.font = `700 22px ${CANVAS_FONT_STACK}`;
+    ctx.fillStyle = theme.primary;
+    ctx.font = `700 30px ${HERITAGE_SERIF}`;
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(title, 38, 56);
-
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.50)';
-    ctx.font = `500 15px ${CANVAS_FONT_STACK}`;
-    ctx.fillText(sub, 38, 84);
-
-    drawHairline(ctx, 38, 108, w - 38);
-
-    const fontS = body.length > 360 ? 17 : 19;
-    const lineH = body.length > 360 ? 26 : 30;
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.88)';
-    ctx.font = `400 ${fontS}px ${CANVAS_FONT_STACK}`;
     ctx.textBaseline = 'alphabetic';
-    wrapText(ctx, body, 38, 148, w - 76, lineH, 16);
+    ctx.fillText(label, 32, 148);
+
+    const fontS = body.length > 260 ? 27 : 29;
+    const lineH = body.length > 260 ? 39 : 42;
+    ctx.fillStyle = '#1E140C';
+    ctx.font = `600 ${fontS}px ${HERITAGE_SANS}`;
+    wrapText(ctx, body, 32, 194, w - 64, lineH, 11);
   } else {
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.96)';
-    ctx.font = `700 22px ${CANVAS_FONT_STACK}`;
+    ctx.fillStyle = theme.primary;
+    ctx.font = `700 30px ${HERITAGE_SERIF}`;
     ctx.textAlign = 'left';
-    ctx.textBaseline = 'middle';
-    ctx.fillText('Thông tin địa điểm', 38, 56);
-
-    drawHairline(ctx, 38, 92, w - 38);
-
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.82)';
-    ctx.font = `500 18px ${CANVAS_FONT_STACK}`;
     ctx.textBaseline = 'alphabetic';
-    ctx.fillText(`Vùng miền: ${data.region || 'Việt Nam'}`, 38, 140);
-    ctx.fillText(`Địa phương: ${data.province || data.city || 'Việt Nam'}`, 38, 178);
+    ctx.fillText('Thông tin địa phương', 32, 150);
 
-    ctx.fillStyle = 'rgba(248, 250, 252, 0.52)';
-    ctx.font = `400 16px ${CANVAS_FONT_STACK}`;
-    wrapText(ctx, 'Lịch sử và sự thật thú vị đang được bổ sung trong hệ thống quản trị.', 38, 236, w - 76, 26, 4);
+    ctx.fillStyle = '#1E140C';
+    ctx.font = `700 28px ${HERITAGE_SANS}`;
+    ctx.fillText(`Vùng miền: ${data.region || 'Việt Nam'}`, 32, 206);
+    ctx.fillText(`Địa phương: ${data.province || data.city || 'Việt Nam'}`, 32, 256);
+
+    ctx.fillStyle = '#5C432D';
+    ctx.font = `600 24px ${HERITAGE_SANS}`;
+    wrapText(ctx, 'Tư liệu lịch sử và sự thật thú vị đang được bổ sung.', 32, 324, w - 64, 35, 4);
   }
 
-  // Translucent glass pill CTA
-  const btnY = h - 84;
-  drawGlassPill(ctx, 36, btnY, w - 72, 52, 26, false);
-  ctx.fillStyle = '#ffffff';
-  ctx.font = `600 17px ${CANVAS_FONT_STACK}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('Chỉ đường trên bản đồ', w / 2, btnY + 26);
+  drawHeritageButton(ctx, 32, h - 94, w - 64, 60, 'Xem chi tiết', theme, true);
 }
 
 function refreshMeshTexture(elementId) {
