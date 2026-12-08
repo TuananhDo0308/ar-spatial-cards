@@ -34,24 +34,30 @@ const HERITAGE_SANS =
 const HERITAGE_SERIF =
   'Georgia, "Times New Roman", "Noto Serif", serif';
 
+// Màu lấy chính xác từ dải nhãn dưới ảnh trên Backdrop ANLS.pdf
+const POSTER_BG = '#FBF3C9';
+const POSTER_INK = '#2A1A0E';
 const REGION_PALETTE = {
   'Miền Bắc': {
-    primary: '#941B1E',
-    dark: '#6D1114',
+    primary: '#AA221B',
+    dark: '#7E1813',
+    ink: '#AA221B',
     gold: '#C69749',
-    soft: 'rgba(148, 27, 30, 0.10)'
+    soft: 'rgba(170, 34, 27, 0.10)'
   },
   'Miền Trung': {
-    primary: '#C7832B',
-    dark: '#925B16',
+    primary: '#DA900E',
+    dark: '#A86A05',
+    ink: '#A86A05', // chữ màu trên nền kem cần đậm hơn để đủ tương phản
     gold: '#C69749',
-    soft: 'rgba(199, 131, 43, 0.12)'
+    soft: 'rgba(218, 144, 14, 0.12)'
   },
   'Miền Nam': {
-    primary: '#286936',
-    dark: '#1B4A25',
+    primary: '#3A7B30',
+    dark: '#285A21',
+    ink: '#3A7B30',
     gold: '#C69749',
-    soft: 'rgba(40, 105, 54, 0.10)'
+    soft: 'rgba(58, 123, 48, 0.10)'
   }
 };
 
@@ -102,192 +108,158 @@ function wrapText(ctx, text, x, y, maxWidth, lineHeight, maxLines = 8) {
   return curY;
 }
 
+
 /**
- * Vẽ hoa văn Trống Đồng Đông Sơn mờ chìm trên nền giấy dó (giống Backdrop ANLS.pdf)
+ * Tách văn bản thành các dòng vừa maxWidth - KHÔNG cắt bớt (không "…")
  */
-function drawDongSonWatermark(ctx, cx, cy, maxR) {
-  ctx.save();
-  ctx.strokeStyle = 'rgba(186, 139, 54, 0.14)';
-  ctx.fillStyle = 'rgba(186, 139, 54, 0.10)';
-
-  // Các vòng tròn đồng tâm
-  [0.24, 0.42, 0.62, 0.80, 0.96].forEach((ratio, idx) => {
-    ctx.beginPath();
-    ctx.arc(cx, cy, maxR * ratio, 0, Math.PI * 2);
-    ctx.lineWidth = idx % 2 === 0 ? 2 : 1.2;
-    ctx.stroke();
+function layoutLines(ctx, text, maxWidth) {
+  const out = [];
+  String(text || '').replace(/\r/g, '').trim().split(/\n+/).map((p) => p.trim()).filter(Boolean).forEach((para, pi) => {
+    if (pi > 0) out.push('');
+    let line = '';
+    para.split(/\s+/).forEach((word) => {
+      const test = line ? line + ' ' + word : word;
+      if (ctx.measureText(test).width > maxWidth && line) {
+        out.push(line);
+        line = word;
+      } else {
+        line = test;
+      }
+    });
+    if (line) out.push(line);
   });
+  return out;
+}
 
-  // Ngôi sao mặt trời 12 cánh ở tâm
-  const rays = 12;
-  ctx.beginPath();
-  for (let i = 0; i < rays * 2; i++) {
-    const r = i % 2 === 0 ? maxR * 0.23 : maxR * 0.10;
-    const angle = (i * Math.PI) / rays - Math.PI / 2;
-    const px = cx + Math.cos(angle) * r;
-    const py = cy + Math.sin(angle) * r;
-    if (i === 0) ctx.moveTo(px, py);
-    else ctx.lineTo(px, py);
+/**
+ * Chọn cỡ chữ lớn nhất (31px -> 20px) sao cho các mục vừa chiều cao tối đa của thẻ.
+ * sections: [{label?, text}] ; trả về {font, lineH, height, blocks}
+ */
+const CARD_W = 640;
+const CARD_MIN_H = 800;
+const CARD_MAX_H = 1240;
+
+function fitSections(ctx, sections, top, bottomReserve) {
+  const maxW = CARD_W - 72;
+  let result = null;
+  for (let font = 31; font >= 20; font -= 1) {
+    const lineH = Math.round(font * 1.42);
+    const labelH = sections.length > 1 ? Math.round(font * 1.6) : 0;
+    ctx.font = `600 ${font}px ${HERITAGE_SANS}`;
+    let y = top;
+    const blocks = sections.map((sec, i) => {
+      const lines = layoutLines(ctx, sec.text, maxW);
+      const b = { label: sec.label, labelY: y, textY: y + labelH + (labelH ? 6 : 0), lines };
+      y = b.textY + lines.length * lineH + (i < sections.length - 1 ? 30 : 0);
+      return b;
+    });
+    const height = Math.max(CARD_MIN_H, Math.ceil(y + bottomReserve));
+    result = { font, lineH, height, blocks };
+    if (height <= CARD_MAX_H) return result;
   }
-  ctx.closePath();
-  ctx.fill();
+  return result;
+}
 
-  // Họa tiết răng cưa trên vành trống
-  const teeth = 36;
-  ctx.beginPath();
-  for (let i = 0; i < teeth; i++) {
-    const a1 = (i * 2 * Math.PI) / teeth;
-    const a2 = ((i + 0.5) * 2 * Math.PI) / teeth;
-    const a3 = ((i + 1) * 2 * Math.PI) / teeth;
-    ctx.moveTo(cx + Math.cos(a1) * maxR * 0.63, cy + Math.sin(a1) * maxR * 0.63);
-    ctx.lineTo(cx + Math.cos(a2) * maxR * 0.78, cy + Math.sin(a2) * maxR * 0.78);
-    ctx.lineTo(cx + Math.cos(a3) * maxR * 0.63, cy + Math.sin(a3) * maxR * 0.63);
-  }
-  ctx.lineWidth = 1.2;
-  ctx.stroke();
+function drawFittedSections(ctx, fit, theme) {
+  fit.blocks.forEach((b, i) => {
+    if (b.label) {
+      if (i > 0) drawGoldDivider(ctx, 36, b.labelY - 18, CARD_W - 36, 'rgba(217, 164, 65, 0.6)');
+      ctx.fillStyle = theme.ink;
+      ctx.font = `800 ${Math.round(fit.font * 0.92)}px ${HERITAGE_SANS}`;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      ctx.fillText(b.label.toUpperCase(), 36, b.labelY + fit.font);
+    }
+    ctx.fillStyle = POSTER_INK;
+    ctx.font = `600 ${fit.font}px ${HERITAGE_SANS}`;
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'alphabetic';
+    b.lines.forEach((ln, k) => {
+      if (ln) ctx.fillText(ln, 36, b.textY + fit.font + k * fit.lineH);
+    });
+  });
+}
 
+/**
+ * Hoạ tiết Trống Đồng Đông Sơn (assets/ornaments/trong-dong.png) vẽ mờ trên nền thẻ.
+ * Ảnh nạp bất đồng bộ: khi nạp xong sẽ vẽ lại toàn bộ thẻ để có hoạ tiết.
+ */
+const DRUM_IMG = typeof Image !== 'undefined' ? new Image() : null;
+let drumReady = false;
+if (DRUM_IMG) {
+  DRUM_IMG.onload = () => {
+    drumReady = true;
+    if (lastRenderedLocations) renderAllLocationCanvases(lastRenderedLocations);
+  };
+  DRUM_IMG.src = 'assets/ornaments/trong-dong.png';
+}
+let lastRenderedLocations = null;
+
+function drawDongSonWatermark(ctx, cx, cy, maxR) {
+  if (!drumReady) return;
+  ctx.save();
+  ctx.globalAlpha = 0.42;
+  ctx.drawImage(DRUM_IMG, cx - maxR, cy - maxR, maxR * 2, maxR * 2);
   ctx.restore();
 }
 
 /**
- * Vẽ khung thẻ giấy dó truyền thống (Nền kem vàng ấm + viền kép + 4 góc di sản)
+ * Khung thẻ phong cách poster: nền kem phẳng + trống đồng mờ, dải header màu miền đặc, góc gần vuông
  */
 function drawHeritagePanel(ctx, x, y, w, h, radius, theme, headerH = 0) {
   ctx.save();
-
-  // 1. Nền giấy dó kem vàng ấm (chuẩn nền Backdrop ANLS.pdf)
-  const paperGrad = ctx.createLinearGradient(x, y, x + w * 0.25, y + h);
-  paperGrad.addColorStop(0, '#FDF8E7');
-  paperGrad.addColorStop(0.55, '#F8ECC9');
-  paperGrad.addColorStop(1, '#F1DFB0');
-  ctx.fillStyle = paperGrad;
+  ctx.fillStyle = POSTER_BG;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.fill();
 
-  // 2. Clip bên trong để vẽ hoa văn Trống Đồng + dải header màu vùng miền
   ctx.save();
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.clip();
-
-  // Hoa văn Trống Đồng mờ đặt lệch tinh tế
-  drawDongSonWatermark(ctx, x + w * 0.5, y + h * 0.58, Math.min(w, h) * 0.58);
-
-  // Dải Header đặc màu vùng miền (giống thanh chú thích dưới ảnh trong Backdrop ANLS.pdf)
+  drawDongSonWatermark(ctx, x + w * 0.5, y + h * 0.6, Math.min(w, h) * 0.6);
   if (headerH > 0) {
-    const hdrGrad = ctx.createLinearGradient(x, y, x + w, y + headerH);
-    hdrGrad.addColorStop(0, theme.primary);
-    hdrGrad.addColorStop(1, theme.dark);
-    ctx.fillStyle = hdrGrad;
+    ctx.fillStyle = theme.primary;
     ctx.fillRect(x, y, w, headerH);
-
-    // Đường chỉ vàng kim tách dải header với nền giấy dó
-    ctx.fillStyle = '#D4A853';
-    ctx.fillRect(x, y + headerH - 3, w, 3);
   }
   ctx.restore();
 
-  // 3. Viền ngoài màu vùng miền sắc nét
   ctx.strokeStyle = theme.primary;
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.roundRect(x, y, w, h, radius);
   ctx.stroke();
-
-  // 4. Viền trong màu vàng đồng truyền thống
-  ctx.strokeStyle = 'rgba(198, 151, 73, 0.72)';
-  ctx.lineWidth = 1.6;
-  ctx.beginPath();
-  ctx.roundRect(x + 9, y + 9, w - 18, h - 18, Math.max(4, radius - 6));
-  ctx.stroke();
-
-  // 5. 4 góc trang trí chữ L vàng đồng ở phần thân thẻ
-  const m = 18;
-  const cLen = 14;
-  const topCornerY = headerH > 0 ? y + headerH + 14 : y + m;
-  ctx.strokeStyle = 'rgba(176, 128, 48, 0.65)';
-  ctx.lineWidth = 2;
-  ctx.beginPath();
-  // Top-left (dưới header)
-  ctx.moveTo(x + m, topCornerY + cLen);
-  ctx.lineTo(x + m, topCornerY);
-  ctx.lineTo(x + m + cLen, topCornerY);
-  // Top-right
-  ctx.moveTo(x + w - m - cLen, topCornerY);
-  ctx.lineTo(x + w - m, topCornerY);
-  ctx.lineTo(x + w - m, topCornerY + cLen);
-  // Bottom-left
-  ctx.moveTo(x + m, y + h - m - cLen);
-  ctx.lineTo(x + m, y + h - m);
-  ctx.lineTo(x + m + cLen, y + h - m);
-  // Bottom-right
-  ctx.moveTo(x + w - m - cLen, y + h - m);
-  ctx.lineTo(x + w - m, y + h - m);
-  ctx.lineTo(x + w - m, y + h - m - cLen);
-  ctx.stroke();
-
   ctx.restore();
 }
 
-function drawGoldDivider(ctx, x1, y, x2) {
+function drawGoldDivider(ctx, x1, y, x2, color = 'rgba(176, 128, 48, 0.55)') {
   ctx.save();
-  const g = ctx.createLinearGradient(x1, y, x2, y);
-  g.addColorStop(0, 'rgba(198, 151, 73, 0.08)');
-  g.addColorStop(0.5, 'rgba(176, 128, 48, 0.65)');
-  g.addColorStop(1, 'rgba(198, 151, 73, 0.08)');
-  ctx.strokeStyle = g;
-  ctx.lineWidth = 1.5;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 2;
   ctx.beginPath();
   ctx.moveTo(x1, y);
   ctx.lineTo(x2, y);
   ctx.stroke();
-
-  // Hình thoi nhỏ ở chính giữa đường phân cách
-  const midX = (x1 + x2) / 2;
-  ctx.fillStyle = '#C69749';
-  ctx.beginPath();
-  ctx.moveTo(midX, y - 4);
-  ctx.lineTo(midX + 5, y);
-  ctx.lineTo(midX, y + 4);
-  ctx.lineTo(midX - 5, y);
-  ctx.closePath();
-  ctx.fill();
   ctx.restore();
 }
 
-function drawHeritageButton(ctx, x, y, w, h, label, theme, filled = true) {
+function drawHeritageButton(ctx, x, y, w, h, label, theme) {
   ctx.save();
   ctx.beginPath();
-  ctx.roundRect(x, y, w, h, 10);
-  if (filled) {
-    const grad = ctx.createLinearGradient(x, y, x + w, y + h);
-    grad.addColorStop(0, theme.primary);
-    grad.addColorStop(1, theme.dark);
-    ctx.fillStyle = grad;
-    ctx.fill();
-    ctx.strokeStyle = '#D4A853';
-    ctx.lineWidth = 1.5;
-    ctx.stroke();
-    ctx.fillStyle = '#FDF8E7';
-  } else {
-    ctx.fillStyle = 'rgba(253, 248, 231, 0.72)';
-    ctx.fill();
-    ctx.strokeStyle = theme.primary;
-    ctx.lineWidth = 2;
-    ctx.stroke();
-    ctx.fillStyle = theme.primary;
-  }
-
+  ctx.roundRect(x, y, w, h, 6);
+  ctx.fillStyle = theme.primary;
+  ctx.fill();
+  ctx.fillStyle = '#FFFFFF';
   ctx.font = `800 28px ${HERITAGE_SANS}`;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(label, x + w / 2, y + h / 2);
+  ctx.fillText(label + '  →', x + w / 2, y + h / 2 + 1);
   ctx.restore();
 }
 
 /**
- * 1. TOP BAR (960x224): Bảng danh hiệu Di sản gọn đẹp, chữ to rõ nét
+ * 1. TOP BAR (960x224): Y HỆT DẢI NHÃN DƯỚI ẢNH TRÊN POSTER
+ *    Khối màu miền đặc, tên địa điểm trắng đậm căn giữa, tỉnh/thành nhỏ bên dưới.
  */
 function drawTopBar(canvasId, data) {
   if (!data) return;
@@ -302,177 +274,227 @@ function drawTopBar(canvasId, data) {
   const theme = getRegionTheme(data);
 
   ctx.clearRect(0, 0, w, h);
-  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 18, theme, 62);
+  const x = 8, y = 30, bw = w - 16, bh = h - 46;
+  ctx.fillStyle = theme.primary;
+  ctx.beginPath();
+  ctx.roundRect(x, y, bw, bh, 6);
+  ctx.fill();
 
-  // Dải Header: Vùng miền (trái) & Tỉnh/TP (phải)
+  // Nhãn vùng miền dạng tab nhỏ phía trên (như chú thích màu trên poster)
   const regionText = String(data.region || 'Việt Nam').trim().toUpperCase();
-  const provinceText = String(data.province || data.city || 'Việt Nam').trim();
-
-  ctx.fillStyle = '#FDF8E7';
-  ctx.font = `800 25px ${HERITAGE_SANS}`;
-  ctx.textAlign = 'left';
+  ctx.font = `800 22px ${HERITAGE_SANS}`;
+  const tabW = ctx.measureText(regionText).width + 36;
+  ctx.fillStyle = POSTER_BG;
+  ctx.beginPath();
+  ctx.roundRect(w / 2 - tabW / 2, 6, tabW, 40, 6);
+  ctx.fill();
+  ctx.strokeStyle = theme.primary;
+  ctx.lineWidth = 4;
+  ctx.stroke();
+  ctx.fillStyle = theme.ink;
+  ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(regionText, 32, 39);
+  ctx.fillText(regionText, w / 2, 27);
 
-  ctx.fillStyle = '#FDF8E7';
-  ctx.font = `700 24px ${HERITAGE_SANS}`;
-  ctx.textAlign = 'right';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(provinceText, w - 32, 39);
-
-  // Tên địa điểm lớn, tự co chữ vừa khít lề
   const nameText = String(data.name || '').trim();
-  let fontSize = 50;
-  ctx.font = `700 ${fontSize}px ${HERITAGE_SERIF}`;
-  while (ctx.measureText(nameText).width > w - 72 && fontSize > 28) {
+  let fontSize = 58;
+  ctx.font = `800 ${fontSize}px ${HERITAGE_SANS}`;
+  while (ctx.measureText(nameText).width > bw - 60 && fontSize > 30) {
     fontSize -= 2;
-    ctx.font = `700 ${fontSize}px ${HERITAGE_SERIF}`;
+    ctx.font = `800 ${fontSize}px ${HERITAGE_SANS}`;
   }
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fillText(nameText, w / 2, 112);
 
-  ctx.fillStyle = '#1E140C';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText(nameText, w / 2, 124);
-
-  drawGoldDivider(ctx, 44, 166, w - 44);
-
-  ctx.fillStyle = '#4E3824';
-  ctx.font = `700 20px ${HERITAGE_SANS}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.fillText('Chạm vào thẻ để đọc chi tiết', w / 2, 192);
+  const provinceText = String(data.province || data.city || 'Việt Nam').trim();
+  ctx.font = `600 28px ${HERITAGE_SANS}`;
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+  ctx.fillText(provinceText, w / 2, 168);
 }
 
 /**
- * 2. LEFT CARD (640x800): MÔ TẢ (Đặt dưới ảnh, chữ to 26-29px vừa khít khung)
+ * 2. LEFT CARD: MÔ TẢ DI SẢN - hiện ĐẦY ĐỦ, tự co chữ & tự cao thêm khi nội dung dài
  */
 function drawLeftCard(canvasId, data) {
   if (!data) return;
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
+  const theme = getRegionTheme(data);
+  const desc = String(data.description || data.full_desc || 'Đang cập nhật mô tả.').trim();
 
-  canvas.width = 640;
-  canvas.height = 800;
   const ctx = canvas.getContext('2d');
+  const fit = fitSections(ctx, [{ text: desc }], 124, 96);
+  canvas.width = CARD_W;
+  canvas.height = fit.height;
   const w = canvas.width;
   const h = canvas.height;
-  const theme = getRegionTheme(data);
 
   ctx.clearRect(0, 0, w, h);
-  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 18, theme, 94);
+  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 8, theme, 92);
 
-  ctx.fillStyle = '#FDF8E7';
-  ctx.font = `700 36px ${HERITAGE_SERIF}`;
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 36px ${HERITAGE_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Mô tả di sản', 32, 55);
+  ctx.fillText('Mô tả di sản', 36, 55);
 
-  const desc = String(data.description || data.full_desc || 'Đang cập nhật mô tả.').trim();
-  let fontSize = 29;
-  let lineHeight = 41;
-  let maxLines = 12;
-  if (desc.length > 260) {
-    fontSize = 26.5;
-    lineHeight = 38;
-    maxLines = 13;
-  }
+  drawFittedSections(ctx, fit, theme);
 
-  ctx.fillStyle = '#1E140C';
-  ctx.font = `600 ${fontSize}px ${HERITAGE_SANS}`;
-  ctx.textAlign = 'left';
+  ctx.fillStyle = theme.ink;
+  ctx.font = `800 26px ${HERITAGE_SANS}`;
   ctx.textBaseline = 'alphabetic';
-  wrapText(ctx, desc, 32, 152, w - 64, lineHeight, maxLines);
-
-  drawHeritageButton(ctx, 32, h - 94, w - 64, 60, 'Xem chi tiết', theme, true);
+  ctx.fillText('Chạm để xem video & chi tiết  →', 36, h - 44);
 }
 
 /**
- * 3. RIGHT CARD (640x800): LỊCH SỬ & SỰ THẬT THÚ VỊ (Đặt dưới ảnh, chữ to 25-29px)
+ * 3. RIGHT CARD: LỊCH SỬ & GIAI THOẠI - hiện đầy đủ
  */
 function drawRightCard(canvasId, data) {
   if (!data) return;
   const canvas = document.getElementById(canvasId);
   if (!canvas) return;
-
-  canvas.width = 640;
-  canvas.height = 800;
-  const ctx = canvas.getContext('2d');
-  const w = canvas.width;
-  const h = canvas.height;
   const theme = getRegionTheme(data);
 
-  ctx.clearRect(0, 0, w, h);
-  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 18, theme, 94);
+  const historyText = String(data.history || '').trim()
+    || `${data.name || 'Địa điểm'} thuộc ${data.province || data.city || 'Việt Nam'}. Tư liệu lịch sử đang được bổ sung.`;
 
-  ctx.fillStyle = '#FDF8E7';
-  ctx.font = `700 36px ${HERITAGE_SERIF}`;
+  const ctx = canvas.getContext('2d');
+  const fit = fitSections(ctx, [{ text: historyText }], 124, 124);
+  canvas.width = CARD_W;
+  canvas.height = fit.height;
+  const w = canvas.width;
+  const h = canvas.height;
+
+  ctx.clearRect(0, 0, w, h);
+  drawHeritagePanel(ctx, 8, 8, w - 16, h - 16, 8, theme, 92);
+
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `800 36px ${HERITAGE_SANS}`;
   ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
-  ctx.fillText('Lịch sử & Dấu ấn', 32, 55);
+  ctx.fillText('Lịch sử & Giai thoại', 36, 55);
 
-  const historyText = String(data.history || '').trim();
-  const factText = String(data.random_fact || '').trim();
+  drawFittedSections(ctx, fit, theme);
 
-  if (historyText && factText) {
-    ctx.fillStyle = theme.primary;
-    ctx.font = `700 28px ${HERITAGE_SERIF}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('Lịch sử & Giai thoại', 32, 144);
-
-    ctx.fillStyle = '#1E140C';
-    ctx.font = `600 25.5px ${HERITAGE_SANS}`;
-    const nextY = wrapText(ctx, historyText, 32, 184, w - 64, 35, 5);
-
-    const divY = Math.max(nextY + 12, 392);
-    drawGoldDivider(ctx, 32, divY, w - 32);
-
-    ctx.fillStyle = theme.primary;
-    ctx.font = `700 28px ${HERITAGE_SERIF}`;
-    ctx.fillText('Sự thật thú vị', 32, divY + 42);
-
-    ctx.fillStyle = '#1E140C';
-    ctx.font = `600 25.5px ${HERITAGE_SANS}`;
-    const availLines = Math.max(4, Math.floor((h - 106 - (divY + 80)) / 35));
-    wrapText(ctx, factText, 32, divY + 80, w - 64, 35, availLines);
-  } else if (historyText || factText) {
-    const isHist = Boolean(historyText);
-    const label = isHist ? 'Lịch sử & Giai thoại' : 'Sự thật thú vị';
-    const body = isHist ? historyText : factText;
-
-    ctx.fillStyle = theme.primary;
-    ctx.font = `700 30px ${HERITAGE_SERIF}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText(label, 32, 148);
-
-    const fontS = body.length > 260 ? 27 : 29;
-    const lineH = body.length > 260 ? 39 : 42;
-    ctx.fillStyle = '#1E140C';
-    ctx.font = `600 ${fontS}px ${HERITAGE_SANS}`;
-    wrapText(ctx, body, 32, 194, w - 64, lineH, 11);
-  } else {
-    ctx.fillStyle = theme.primary;
-    ctx.font = `700 30px ${HERITAGE_SERIF}`;
-    ctx.textAlign = 'left';
-    ctx.textBaseline = 'alphabetic';
-    ctx.fillText('Thông tin địa phương', 32, 150);
-
-    ctx.fillStyle = '#1E140C';
-    ctx.font = `700 28px ${HERITAGE_SANS}`;
-    ctx.fillText(`Vùng miền: ${data.region || 'Việt Nam'}`, 32, 206);
-    ctx.fillText(`Địa phương: ${data.province || data.city || 'Việt Nam'}`, 32, 256);
-
-    ctx.fillStyle = '#5C432D';
-    ctx.font = `600 24px ${HERITAGE_SANS}`;
-    wrapText(ctx, 'Tư liệu lịch sử và sự thật thú vị đang được bổ sung.', 32, 324, w - 64, 35, 4);
-  }
-
-  drawHeritageButton(ctx, 32, h - 94, w - 64, 60, 'Xem chi tiết', theme, true);
+  drawHeritageButton(ctx, 36, h - 100, w - 72, 64, 'Xem chi tiết', theme);
 }
 
 /**
- * 4. MINI PIN (256x256): Nút tròn Di sản tinh tế (vòng vàng đồng + biểu tượng dấu cộng mở AR, gọn đẹp)
+ * 3b. BOTTOM CARD (960 x auto): "CÓ THỂ BẠN CHƯA BIẾT" - thẻ ngang dưới ảnh, nổi bật kiểu ghi chú:
+ *     nền trắng, dải màu miền bên trái, huy hiệu tròn "?" và tiêu đề màu miền.
+ */
+const BOTTOM_W = 960;
+
+function drawBottomCard(canvasId, data) {
+  if (!data) return;
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+  const theme = getRegionTheme(data);
+  const factText = String(data.random_fact || '').trim();
+
+  const ctx = canvas.getContext('2d');
+  if (!factText) {
+    canvas.width = BOTTOM_W;
+    canvas.height = 8;
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    canvas.dataset.empty = '1';
+    return;
+  }
+  canvas.dataset.empty = '';
+
+  const textX = 150;
+  const maxW = BOTTOM_W - textX - 40;
+  let font = 30;
+  let lines = [];
+  for (; font >= 20; font -= 1) {
+    ctx.font = `600 ${font}px ${HERITAGE_SANS}`;
+    lines = layoutLines(ctx, factText, maxW);
+    if (lines.length * font * 1.4 <= 360) break;
+  }
+  const lineH = Math.round(font * 1.4);
+  const top = 92;
+  const height = Math.max(220, top + lines.length * lineH + 30);
+
+  canvas.width = BOTTOM_W;
+  canvas.height = height;
+  const w = canvas.width;
+  const h = height;
+  ctx.clearRect(0, 0, w, h);
+
+  // Nền trắng ngà + viền màu miền
+  ctx.fillStyle = '#FFFDF6';
+  ctx.beginPath();
+  ctx.roundRect(6, 6, w - 12, h - 12, 8);
+  ctx.fill();
+  ctx.save();
+  ctx.beginPath();
+  ctx.roundRect(6, 6, w - 12, h - 12, 8);
+  ctx.clip();
+  drawDongSonWatermark(ctx, w - 120, h * 0.5, 230);
+  // Dải màu miền bên trái
+  ctx.fillStyle = theme.primary;
+  ctx.fillRect(6, 6, 16, h - 12);
+  ctx.restore();
+  ctx.strokeStyle = theme.primary;
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.roundRect(6, 6, w - 12, h - 12, 8);
+  ctx.stroke();
+
+  // Huy hiệu tròn "?"
+  const bx = 84, by = 74;
+  ctx.fillStyle = theme.primary;
+  ctx.beginPath();
+  ctx.arc(bx, by, 40, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.strokeStyle = '#FFFFFF';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.arc(bx, by, 32, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.fillStyle = '#FFFFFF';
+  ctx.font = `900 44px ${HERITAGE_SANS}`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('?', bx, by + 2);
+
+  // Tiêu đề
+  ctx.fillStyle = theme.ink;
+  ctx.font = `900 30px ${HERITAGE_SANS}`;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.fillText('CÓ THỂ BẠN CHƯA BIẾT', textX, 56);
+
+  // Nội dung đầy đủ
+  ctx.fillStyle = POSTER_INK;
+  ctx.font = `600 ${font}px ${HERITAGE_SANS}`;
+  ctx.textBaseline = 'alphabetic';
+  lines.forEach((ln, k) => {
+    if (ln) ctx.fillText(ln, textX, top + font + k * lineH);
+  });
+}
+
+// Toạ độ y (tâm) của thẻ dưới: sát ngay mép dưới video (video cao hơn ảnh 2%, chừa thêm khe 0.012)
+const BOTTOM_CARD_GAP = 0.012;
+function bottomCardY(targetIdx) {
+  const frame = document.getElementById(`target-frame-${targetIdx}`);
+  const card = document.getElementById(`card-bottom-${targetIdx}`);
+  const frameH = frame ? Number(frame.getAttribute('height')) || 0.5625 : 0.5625;
+  const cardH = card ? Number(card.getAttribute('height')) || 0.3 : 0.3;
+  return -(frameH * 1.02 / 2 + BOTTOM_CARD_GAP + cardH / 2);
+}
+
+function syncBottomCard(targetIdx) {
+  const el = document.getElementById(`card-bottom-${targetIdx}`);
+  const canvas = document.getElementById(`canvas-bottom-${targetIdx}`);
+  if (!el || !canvas) return;
+  el.dataset.empty = canvas.dataset.empty || '';
+  syncCardPlaneHeight(`card-bottom-${targetIdx}`, `canvas-bottom-${targetIdx}`, 1.0);
+  el.setAttribute('position', `0 ${bottomCardY(targetIdx).toFixed(4)} 0.045`);
+}
+
+/**
+ * 4. MINI PIN (256x256): Giống chấm địa danh trên bản đồ poster - tròn trắng, viền màu miền, dấu + màu miền
  */
 function drawMiniPin(canvasId, data) {
   if (!data) return;
@@ -488,47 +510,30 @@ function drawMiniPin(canvasId, data) {
 
   ctx.clearRect(0, 0, 256, 256);
 
-  // Vòng hào quang vàng đồng dịu bên ngoài
-  const halo = ctx.createRadialGradient(cx, cy, 64, cx, cy, 122);
-  halo.addColorStop(0, 'rgba(212, 168, 83, 0.50)');
-  halo.addColorStop(0.6, 'rgba(212, 168, 83, 0.16)');
-  halo.addColorStop(1, 'rgba(212, 168, 83, 0)');
-  ctx.fillStyle = halo;
+  // Bóng mềm để nổi trên ảnh
+  ctx.fillStyle = 'rgba(0, 0, 0, 0.22)';
   ctx.beginPath();
-  ctx.arc(cx, cy, 122, 0, Math.PI * 2);
+  ctx.arc(cx, cy + 6, 86, 0, Math.PI * 2);
   ctx.fill();
 
-  // Viền ngoài đặc màu vùng miền
   ctx.fillStyle = theme.primary;
   ctx.beginPath();
-  ctx.arc(cx, cy, 80, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 84, 0, Math.PI * 2);
   ctx.fill();
 
-  // Vòng chỉ vàng đồng sang trọng
-  ctx.strokeStyle = '#E5BE67';
-  ctx.lineWidth = 5;
+  ctx.fillStyle = '#FFFFFF';
   ctx.beginPath();
-  ctx.arc(cx, cy, 72, 0, Math.PI * 2);
-  ctx.stroke();
-
-  // Tâm giấy dó kem sáng
-  const innerBg = ctx.createRadialGradient(cx - 12, cy - 12, 6, cx, cy, 62);
-  innerBg.addColorStop(0, '#FFFDF6');
-  innerBg.addColorStop(1, '#F5E6BE');
-  ctx.fillStyle = innerBg;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 66, 0, Math.PI * 2);
   ctx.fill();
 
-  // Biểu tượng dấu cộng (+) bo tròn tối giản màu vùng miền ở chính giữa
   ctx.strokeStyle = theme.primary;
-  ctx.lineWidth = 11;
+  ctx.lineWidth = 14;
   ctx.lineCap = 'round';
   ctx.beginPath();
-  ctx.moveTo(cx, cy - 24);
-  ctx.lineTo(cx, cy + 24);
-  ctx.moveTo(cx - 24, cy);
-  ctx.lineTo(cx + 24, cy);
+  ctx.moveTo(cx, cy - 30);
+  ctx.lineTo(cx, cy + 30);
+  ctx.moveTo(cx - 30, cy);
+  ctx.lineTo(cx + 30, cy);
   ctx.stroke();
 }
 
@@ -546,6 +551,7 @@ function refreshTargetTextures(targetIdx) {
   refreshMeshTexture(`bar-top-${targetIdx}`);
   refreshMeshTexture(`card-left-${targetIdx}`);
   refreshMeshTexture(`card-right-${targetIdx}`);
+  refreshMeshTexture(`card-bottom-${targetIdx}`);
   refreshMeshTexture(`mini-pin-${targetIdx}`);
 }
 
@@ -555,17 +561,38 @@ function refreshAllTextures(count = 19) {
   }
 }
 
+// Thẻ bên tự cao thêm theo nội dung: đặt lại chiều cao mặt phẳng 3D đúng tỉ lệ canvas (rộng 0.56)
+function syncCardPlaneHeight(elementId, canvasId, planeW = 0.56) {
+  const el = document.getElementById(elementId);
+  const canvas = document.getElementById(canvasId);
+  if (!el || !canvas || !canvas.width) return;
+  const planeH = (planeW * canvas.height / canvas.width).toFixed(4);
+  if (String(el.getAttribute('height')) !== planeH) el.setAttribute('height', planeH);
+  // Canvas đổi kích thước sau khi đã nạp GPU -> huỷ texture cũ để three.js cấp phát lại đúng kích thước mới
+  const sizeKey = `${canvas.width}x${canvas.height}`;
+  if (canvas.dataset.gpuSize && canvas.dataset.gpuSize !== sizeKey) {
+    const mesh = el.getObject3D && el.getObject3D('mesh');
+    if (mesh && mesh.material && mesh.material.map) mesh.material.map.dispose();
+  }
+  canvas.dataset.gpuSize = sizeKey;
+}
+
 function renderTargetCanvases(targetIdx, data) {
   if (!data) return;
   drawTopBar(`canvas-top-${targetIdx}`, data);
   drawLeftCard(`canvas-left-${targetIdx}`, data);
   drawRightCard(`canvas-right-${targetIdx}`, data);
+  drawBottomCard(`canvas-bottom-${targetIdx}`, data);
   drawMiniPin(`canvas-pin-${targetIdx}`, data);
+  syncBottomCard(targetIdx);
+  syncCardPlaneHeight(`card-left-${targetIdx}`, `canvas-left-${targetIdx}`);
+  syncCardPlaneHeight(`card-right-${targetIdx}`, `canvas-right-${targetIdx}`);
   refreshTargetTextures(targetIdx);
 }
 
 function renderAllLocationCanvases(locationsMap) {
   if (!locationsMap) return;
+  lastRenderedLocations = locationsMap;
   Object.keys(locationsMap).forEach((key) => {
     const loc = locationsMap[key];
     if (loc) {
@@ -592,5 +619,7 @@ window.ARCanvasRenderer = {
   refreshTargetTextures,
   refreshAllTextures,
   renderTargetCanvases,
-  renderAllLocationCanvases
+  renderAllLocationCanvases,
+  bottomCardY,
+  syncBottomCard
 };

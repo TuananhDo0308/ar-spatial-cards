@@ -25,18 +25,19 @@
   <!-- Google Fonts: Plus Jakarta Sans -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Playfair+Display:ital,wght@0,700;0,800;1,500;1,600&display=swap" rel="stylesheet">
 
   <!-- Stylesheet Hệ thống (Heritage & Liquid Glass) -->
-  <link rel="stylesheet" href="css/style.css?v=20261208-title">
-  <link rel="stylesheet" href="css/liquid-glass.css?v=20261208-title">
+  <link rel="stylesheet" href="css/style.css?v=20261208-iris2">
+  <link rel="stylesheet" href="css/liquid-glass.css?v=20261208-iris2">
+  <link rel="stylesheet" href="css/poster-theme.css?v=20261208-iris2">
 
   <!-- Dữ liệu địa điểm fallback -->
-  <script src="data/locations.js?v=20261208-title"></script>
+  <script src="data/locations.js?v=20261208-iris2"></script>
 
   <!-- Logic vẽ Texture Canvas & Ứng dụng AR -->
-  <script src="js/canvas-renderer.js?v=20261208-title"></script>
-  <script src="js/ar-app.js?v=20261208-title"></script>
+  <script src="js/canvas-renderer.js?v=20261208-iris2"></script>
+  <script src="js/ar-app.js?v=20261208-iris2"></script>
 </head>
 <body>
 
@@ -53,6 +54,7 @@
 
   <!-- Heritage Loading Overlay (Đồng bộ Backdrop ANLS.pdf + Brand Logos) -->
   <div class="ar-loader-overlay" id="ar-loader-overlay">
+    <div class="poster-drum-bg" aria-hidden="true"></div>
     <div class="ar-loader-card heritage-loader-card">
       <span class="loader-corner tl" aria-hidden="true"></span>
       <span class="loader-corner tr" aria-hidden="true"></span>
@@ -60,7 +62,11 @@
       <span class="loader-corner br" aria-hidden="true"></span>
 
       <div class="loader-header-block">
-        <div class="loader-hero-title">DỰ ÁN TÔN VINH VÀ LAN TỎA<br>GIÁ TRỊ DI SẢN VĂN HÓA VIỆT NAM 2026</div>
+        <div class="loader-hero-title" aria-label="Dự án Tôn vinh và Lan tỏa Giá trị Di sản Văn hóa Việt Nam 2026">
+          <span class="title-line title-kicker">DỰ ÁN · 2026</span>
+          <span class="title-line title-main">Tôn vinh và Lan tỏa</span>
+          <span class="title-line title-sub">Giá trị Di sản Văn hóa Việt Nam</span>
+        </div>
         <div class="loader-ornament-divider"><span></span></div>
       </div>
 
@@ -149,18 +155,17 @@
           disableremoteplayback
           controlslist="nodownload nofullscreen noremoteplayback"
         ></video>
-        <div class="heritage-hero-gold-bar"></div>
+        <span class="heritage-region-pill poster-region-tab" id="modal-badge">Miền Bắc</span>
+      </div>
+
+      <!-- Dải nhãn giống poster: khối màu miền, tên trắng đậm, tỉnh/thành bên dưới -->
+      <div class="poster-caption-strip">
+        <h2 class="modal-title heritage-modal-title" id="modal-title">Tên địa điểm</h2>
+        <span class="heritage-city-inline" id="modal-city">Hà Nội</span>
       </div>
 
       <div class="modal-body heritage-modal-body">
         <div class="modal-content-animated">
-          <div class="heritage-meta-row">
-            <span class="heritage-region-pill" id="modal-badge">Miền Bắc</span>
-            <span class="heritage-city-inline" id="modal-city">Hà Nội</span>
-          </div>
-
-          <h2 class="modal-title heritage-modal-title" id="modal-title">Tên địa điểm</h2>
-          <div class="heritage-ornament-divider"><span></span></div>
 
           <div class="heritage-section-block">
             <div class="heritage-section-label">Mô tả di sản</div>
@@ -175,7 +180,7 @@
           </div>
 
           <div class="heritage-fact-box" id="modal-fact-section">
-            <div class="heritage-section-label">Sự thật thú vị</div>
+            <div class="heritage-section-label"><span class="fact-badge" aria-hidden="true">?</span>Có thể bạn chưa biết</div>
             <p class="heritage-desc" id="modal-fact"></p>
           </div>
 
@@ -262,6 +267,12 @@
         cRight.height = 800;
         canvasContainer.appendChild(cRight);
 
+        const cBottom = document.createElement('canvas');
+        cBottom.id = 'canvas-bottom-' + i;
+        cBottom.width = 960;
+        cBottom.height = 300;
+        canvasContainer.appendChild(cBottom);
+
         const cPin = document.createElement('canvas');
         cPin.id = 'canvas-pin-' + i;
         cPin.width = 256;
@@ -334,6 +345,18 @@
         cardRight.setAttribute('height', '0.70');
         cardRight.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0; depthWrite: false;');
         group.appendChild(cardRight);
+
+        // Thẻ "Có thể bạn chưa biết" nằm ngang ngay dưới ảnh (vị trí/chiều cao tự tính theo nội dung)
+        const cardBottom = document.createElement('a-plane');
+        cardBottom.id = 'card-bottom-' + i;
+        cardBottom.className = 'clickable';
+        cardBottom.setAttribute('src', '#canvas-bottom-' + i);
+        cardBottom.setAttribute('position', '0 -0.48 0.045');
+        cardBottom.setAttribute('rotation', '-5 0 0');
+        cardBottom.setAttribute('width', '1.00');
+        cardBottom.setAttribute('height', '0.3125');
+        cardBottom.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0; depthWrite: false;');
+        group.appendChild(cardBottom);
 
         // Nút tròn nhỏ gọn (Mini Pin) chỉ hiện trên các ảnh xung quanh để chạm chuyển AR ngay
         const miniPin = document.createElement('a-plane');

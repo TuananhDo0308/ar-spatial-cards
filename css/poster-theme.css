@@ -1,0 +1,489 @@
+/* ==========================================================================
+   poster-theme.css - Đồng bộ giao diện với Backdrop ANLS.pdf
+   ==========================================================================
+   Nạp SAU style.css để ghi đè. Gỡ file này (và thẻ <link>) là về giao diện cũ.
+   - Nền kem vàng #FBF3C9 + trống đồng xoay chậm (như poster)
+   - Màu 3 miền lấy đúng từ poster: Bắc #AA221B · Trung #DA900E · Nam #3A7B30
+   - Khối màu đặc, góc gần vuông, chữ không chân đậm; bỏ gradient/viền vàng/góc chữ L
+   - Animation: thẻ & nội dung xuất hiện so le, trống đồng mờ xoay chậm trong thẻ chi tiết
+   ========================================================================== */
+
+:root {
+  --poster-bg: #FBF3C9;
+  --poster-bg-deep: #F6E7A8;
+  --poster-ink: #2A1A0E;
+  --poster-bac: #AA221B;
+  --poster-trung: #DA900E;
+  --poster-nam: #3A7B30;
+  --poster-gold: #D9A441;
+  --poster-font: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+  --poster-ease: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* --------------------------------------------------------------------------
+   1. MÀN HÌNH LOADING - nền vàng kem như poster + trống đồng lớn xoay chậm phía sau
+   -------------------------------------------------------------------------- */
+.ar-loader-overlay {
+  background:
+    radial-gradient(60% 45% at 50% 46%, rgba(255, 236, 160, 0.95) 0%, rgba(251, 243, 201, 0) 70%),
+    var(--poster-bg) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  overflow: hidden;
+}
+
+.poster-drum-bg {
+  position: absolute;
+  left: 50%;
+  top: 46%;
+  width: min(150vw, 900px);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: url('../assets/ornaments/trong-dong.png') center / contain no-repeat;
+  opacity: 0.45;
+  pointer-events: none;
+  animation: posterDrumFadeIn 1s ease both, posterDrumSpin 90s linear infinite;
+}
+
+@keyframes posterDrumFadeIn {
+  from { opacity: 0; }
+  to { opacity: 0.45; }
+}
+
+@keyframes posterDrumSpin {
+  from { transform: translate(-50%, -50%) rotate(0deg); }
+  to { transform: translate(-50%, -50%) rotate(360deg); }
+}
+
+
+@keyframes posterFadeUp {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Khung trồi lên + nảy nhẹ */
+.ar-loader-card.heritage-loader-card {
+  animation: loaderCardIn 0.75s cubic-bezier(0.34, 1.4, 0.64, 1) both;
+}
+
+@keyframes loaderCardIn {
+  from { opacity: 0; transform: translateY(40px) scale(0.92); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* 4 góc viền "vẽ" ra từ góc */
+.loader-corner {
+  animation: loaderCornerIn 0.5s var(--poster-ease) both;
+}
+.loader-corner.tl { transform-origin: top left; animation-delay: 0.35s; }
+.loader-corner.tr { transform-origin: top right; animation-delay: 0.42s; }
+.loader-corner.br { transform-origin: bottom right; animation-delay: 0.49s; }
+.loader-corner.bl { transform-origin: bottom left; animation-delay: 0.56s; }
+
+@keyframes loaderCornerIn {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 0.72; transform: scale(1); }
+}
+
+/* Tiêu đề 3 tầng: dòng nhỏ - tên lớn Playfair Display - dòng phụ in nghiêng; hiện từng dòng */
+.loader-hero-title {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  text-shadow: none !important;
+  margin-bottom: 14px !important;
+}
+
+.loader-hero-title .title-line {
+  display: block;
+  animation: posterFadeUp 0.6s var(--poster-ease) both;
+}
+
+.loader-hero-title .title-kicker {
+  font-family: var(--poster-font) !important;
+  font-size: 0.68rem;
+  font-weight: 800;
+  letter-spacing: 0.28em;
+  color: #B07A1E;
+  margin-bottom: 6px;
+  animation-delay: 0.3s;
+}
+
+.loader-hero-title .title-main {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-size: 1.85rem;
+  font-weight: 800;
+  line-height: 1.12;
+  letter-spacing: -0.01em;
+  /* Chữ đỏ có vệt sáng vàng lướt qua */
+  background: linear-gradient(100deg, var(--poster-bac) 0%, var(--poster-bac) 40%, #E8B54A 50%, var(--poster-bac) 60%, var(--poster-bac) 100%);
+  background-size: 250% 100%;
+  background-position: 100% 0;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: posterFadeUp 0.6s var(--poster-ease) 0.42s both, loaderSheen 3.2s ease-in-out 1.2s infinite;
+}
+
+.loader-hero-title .title-sub {
+  font-family: 'Playfair Display', Georgia, serif !important;
+  font-style: italic;
+  font-size: 1.02rem;
+  font-weight: 600;
+  color: #4A3020;
+  margin-top: 4px;
+  animation-delay: 0.56s;
+}
+
+@keyframes loaderSheen {
+  0% { background-position: 100% 0; }
+  45%, 100% { background-position: 0% 0; }
+}
+
+/* Đường kẻ vàng mở rộng từ giữa, hình thoi xoay vào */
+.loader-ornament-divider {
+  animation: loaderDividerGrow 0.6s var(--poster-ease) 0.7s both;
+}
+.loader-ornament-divider span {
+  animation: loaderDiamondIn 0.5s cubic-bezier(0.34, 1.56, 0.64, 1) 0.95s both;
+}
+
+@keyframes loaderDividerGrow {
+  from { transform: scaleX(0); opacity: 0; }
+  to { transform: scaleX(1); opacity: 1; }
+}
+
+@keyframes loaderDiamondIn {
+  from { transform: translate(-50%, -50%) rotate(-135deg) scale(0); }
+  to { transform: translate(-50%, -50%) rotate(45deg) scale(1); }
+}
+
+/* Khối tiến trình + logo xuất hiện so le */
+.loader-progress-block {
+  animation: posterFadeUp 0.55s var(--poster-ease) 0.85s both;
+}
+
+.ar-loader-pct {
+  display: inline-block;
+  animation: loaderPctPulse 1.6s ease-in-out 1.4s infinite;
+}
+
+@keyframes loaderPctPulse {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.06); }
+}
+
+.ar-loader-stage.stage-swap {
+  animation: posterFadeUp 0.35s var(--poster-ease) both;
+}
+
+.loader-brand-strip {
+  animation: posterFadeUp 0.5s var(--poster-ease) 1s both;
+}
+
+.loader-brand-strip .brand-strip-img {
+  animation: loaderLogoPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) both;
+}
+.loader-brand-strip .brand-strip-img:nth-of-type(1) { animation-delay: 1.1s; }
+.loader-brand-strip .brand-strip-img:nth-of-type(2) { animation-delay: 1.2s; }
+.loader-brand-strip .brand-strip-img:nth-of-type(3) { animation-delay: 1.3s; }
+.loader-brand-strip .brand-strip-img:nth-of-type(4) { animation-delay: 1.4s; }
+
+@keyframes loaderLogoPop {
+  from { opacity: 0; transform: translateY(8px) scale(0.6); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+/* Tải xong: thanh đầy chớp sáng, chữ chuyển xanh "Sẵn sàng quét" */
+.ar-loader-overlay.is-done .ar-loader-fill {
+  box-shadow: 0 0 12px rgba(217, 164, 65, 0.9);
+}
+
+.ar-loader-overlay.is-done .ar-loader-stage {
+  color: #3A7B30 !important;
+  font-weight: 800 !important;
+}
+
+/* Chuyển sang camera: khung bay lên & mờ -> trống đồng phóng to mờ dần -> màn hình mở tròn từ giữa */
+@property --iris {
+  syntax: '<percentage>';
+  inherits: false;
+  initial-value: 0%;
+}
+
+.ar-loader-overlay.loader-out {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 0.35s ease 0.85s, visibility 0s linear 1.2s;
+  -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent var(--iris), #000 calc(var(--iris) * 1.25 + 0.5%));
+  mask-image: radial-gradient(circle at 50% 46%, transparent var(--iris), #000 calc(var(--iris) * 1.25 + 0.5%));
+  animation: loaderIrisOpen 1s cubic-bezier(0.65, 0, 0.35, 1) 0.2s both;
+}
+
+@keyframes loaderIrisOpen {
+  from { --iris: 0%; }
+  to { --iris: 110%; }
+}
+
+.ar-loader-overlay.loader-out .ar-loader-card.heritage-loader-card {
+  animation: loaderCardOut 0.45s cubic-bezier(0.4, 0, 0.2, 1) both;
+}
+
+@keyframes loaderCardOut {
+  to { opacity: 0; transform: translateY(-28px) scale(0.95); filter: blur(2px); }
+}
+
+.poster-drum-bg {
+  transition: scale 1.1s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.9s ease;
+}
+
+.ar-loader-overlay.loader-out .poster-drum-bg {
+  scale: 1.6;
+  opacity: 0 !important;
+}
+
+/* Ẩn các nút góc dưới cho tới khi tải xong (nền trong suốt nên sẽ lộ ra) */
+body:has(.ar-loader-overlay:not(.loader-out)) .brand-logo-pill,
+body:has(.ar-loader-overlay:not(.loader-out)) .record-ar-btn {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.brand-logo-pill,
+.record-ar-btn {
+  transition: opacity 0.4s ease 0.2s, transform 0.14s ease, background 0.2s ease !important;
+}
+
+/* --------------------------------------------------------------------------
+   2. CÁC NÚT / PILL TRÊN MÀN HÌNH CAMERA
+   -------------------------------------------------------------------------- */
+.heritage-pill,
+.brand-logos-hud {
+  background: rgba(255, 251, 233, 0.96) !important;
+  border: 2px solid var(--poster-bac) !important;
+  box-shadow: 0 6px 18px rgba(42, 26, 14, 0.28) !important;
+  color: var(--poster-ink) !important;
+}
+
+.record-ar-btn.recording {
+  background: var(--poster-bac) !important;
+  color: #FFFFFF !important;
+  border-color: #FFFFFF !important;
+}
+
+.video-loader-spinner {
+  border-color: rgba(170, 34, 27, 0.2) !important;
+  border-top-color: var(--poster-bac) !important;
+}
+
+.heritage-rec-btn {
+  border-radius: 6px !important;
+}
+.heritage-rec-btn.solid {
+  background: var(--poster-bac) !important;
+  color: #FFFFFF !important;
+  border: none !important;
+}
+.heritage-rec-btn.outline {
+  background: #FFFFFF !important;
+  color: var(--poster-bac) !important;
+  border: 2px solid var(--poster-bac) !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. THẺ CHI TIẾT ĐỊA ĐIỂM
+   -------------------------------------------------------------------------- */
+.fullscreen-modal {
+  background: rgba(42, 26, 14, 0.38) !important;
+}
+
+.heritage-modal-card {
+  --heritage-accent: var(--poster-bac);
+  /* Chữ màu miền trên nền kem: đậm hơn 20% để đủ tương phản (nhất là cam Miền Trung) */
+  --heritage-accent-text: color-mix(in srgb, var(--heritage-accent) 78%, #000);
+  background: var(--poster-bg) !important;
+  border: 3px solid var(--heritage-accent) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 24px 60px rgba(20, 12, 5, 0.45) !important;
+}
+
+/* Trống đồng mờ xoay chậm phía sau nội dung */
+.heritage-modal-card::before {
+  content: '';
+  position: absolute;
+  right: -38%;
+  bottom: -26%;
+  width: 110%;
+  aspect-ratio: 1;
+  background: url('../assets/ornaments/trong-dong.png') center / contain no-repeat;
+  opacity: 0.35;
+  pointer-events: none;
+  animation: posterDrumSpinPlain 120s linear infinite;
+  z-index: 0;
+}
+
+@keyframes posterDrumSpinPlain {
+  to { transform: rotate(360deg); }
+}
+
+.heritage-modal-card > * {
+  position: relative;
+  z-index: 1;
+}
+
+.heritage-close-btn {
+  background: #FFFFFF !important;
+  border: 2px solid var(--heritage-accent) !important;
+  color: var(--heritage-accent-text, var(--heritage-accent)) !important;
+  font-weight: 800 !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25) !important;
+}
+
+.heritage-modal-card > .heritage-hero-wrap {
+  position: relative;
+  z-index: 3;
+}
+
+.heritage-hero-gold-bar {
+  display: none !important;
+}
+
+/* Tab vùng miền nằm đè mép dưới video (giống tab trên thẻ AR) */
+.poster-region-tab {
+  position: absolute !important;
+  left: 50%;
+  bottom: -14px;
+  transform: translateX(-50%);
+  z-index: 3;
+  padding: 4px 14px !important;
+  border-radius: 6px !important;
+  background: var(--poster-bg) !important;
+  color: var(--heritage-accent-text, var(--heritage-accent)) !important;
+  border: 2.5px solid var(--heritage-accent);
+  box-shadow: none !important;
+  font-family: var(--poster-font);
+  font-size: 0.7rem !important;
+  white-space: nowrap;
+}
+
+/* Dải nhãn giống hệt poster */
+.poster-caption-strip {
+  position: relative;
+  overflow: hidden;
+  background: var(--heritage-accent);
+  color: #FFFFFF;
+  text-align: center;
+  padding: 22px 20px 12px 20px;
+  flex-shrink: 0;
+}
+
+.poster-caption-strip .heritage-modal-title {
+  font-family: var(--poster-font) !important;
+  font-weight: 800 !important;
+  color: #FFFFFF !important;
+  font-size: 1.42rem !important;
+  line-height: 1.22 !important;
+  letter-spacing: -0.01em !important;
+  margin: 0 0 2px 0 !important;
+}
+
+.poster-caption-strip .heritage-city-inline {
+  display: block;
+  color: rgba(255, 255, 255, 0.9) !important;
+  font-weight: 600 !important;
+  font-size: 0.86rem !important;
+}
+
+/* Dải nhãn "kéo" ra từ trái sang khi mở thẻ, chữ hiện sau */
+.fullscreen-card.active .poster-caption-strip {
+  animation: posterStripReveal 0.55s var(--poster-ease) 0.08s both;
+}
+.fullscreen-card.active .poster-caption-strip .heritage-modal-title,
+.fullscreen-card.active .poster-caption-strip .heritage-city-inline {
+  animation: posterFadeUp 0.5s var(--poster-ease) 0.3s both;
+}
+.fullscreen-card.active .poster-region-tab {
+  animation: posterTabPop 0.45s cubic-bezier(0.34, 1.56, 0.64, 1) 0.4s both;
+}
+
+@keyframes posterStripReveal {
+  from { clip-path: inset(0 100% 0 0); }
+  to { clip-path: inset(0 0 0 0); }
+}
+
+@keyframes posterTabPop {
+  from { opacity: 0; transform: translateX(-50%) scale(0.6); }
+  to { opacity: 1; transform: translateX(-50%) scale(1); }
+}
+
+.heritage-modal-body {
+  padding-top: 8px !important;
+}
+
+/* Nội dung từng mục xuất hiện so le */
+.fullscreen-card.active .modal-content-animated > * {
+  animation: posterFadeUp 0.5s var(--poster-ease) both;
+}
+.fullscreen-card.active .modal-content-animated > :nth-child(1) { animation-delay: 0.38s; }
+.fullscreen-card.active .modal-content-animated > :nth-child(2) { animation-delay: 0.48s; }
+.fullscreen-card.active .modal-content-animated > :nth-child(3) { animation-delay: 0.58s; }
+.fullscreen-card.active .modal-content-animated > :nth-child(4) { animation-delay: 0.68s; }
+
+.heritage-section-label {
+  font-family: var(--poster-font) !important;
+  font-weight: 800 !important;
+  font-size: 0.82rem !important;
+  text-transform: uppercase;
+  letter-spacing: 0.06em !important;
+  color: var(--heritage-accent-text, var(--heritage-accent)) !important;
+}
+
+.heritage-desc {
+  color: var(--poster-ink) !important;
+  font-weight: 500;
+}
+
+.heritage-section-block + .heritage-section-block {
+  border-top: 1.5px dashed rgba(217, 164, 65, 0.6) !important;
+}
+
+.heritage-fact-box {
+  border-radius: 6px !important;
+  background: #FFFFFF !important;
+  border: none !important;
+  border-left: 5px solid var(--heritage-accent) !important;
+  box-shadow: 0 3px 12px rgba(42, 26, 14, 0.08);
+}
+
+/* Huy hiệu "?" cho mục "Có thể bạn chưa biết" (đồng bộ với thẻ AR dưới ảnh) */
+.heritage-fact-box .heritage-section-label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.fact-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--heritage-accent);
+  color: #FFFFFF;
+  font-size: 0.8rem;
+  font-weight: 900;
+  box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.85);
+  flex-shrink: 0;
+}
+
+/* --------------------------------------------------------------------------
+   4. GIẢM CHUYỂN ĐỘNG cho người dùng bật "Reduce Motion"
+   -------------------------------------------------------------------------- */
+@media (prefers-reduced-motion: reduce) {
+  .heritage-modal-card::before,
+  .poster-drum-bg,
+  .ar-loader-pct,
+  .loader-hero-title .title-main {
+    animation: none !important;
+  }
+}

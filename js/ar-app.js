@@ -238,7 +238,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   function setLoaderProgress(pct, stageText) {
     if (loaderDone) return;
     if (pct > loaderTarget) loaderTarget = Math.min(100, pct);
-    if (stageText && loaderStageEl) loaderStageEl.textContent = stageText;
+    if (stageText && loaderStageEl && loaderStageEl.textContent !== stageText) {
+      loaderStageEl.textContent = stageText;
+      // Chạy lại hiệu ứng chữ trượt lên mỗi khi đổi bước
+      loaderStageEl.classList.remove('stage-swap');
+      void loaderStageEl.offsetWidth;
+      loaderStageEl.classList.add('stage-swap');
+    }
   }
 
   function finishLoader() {
@@ -249,9 +255,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (loaderPctEl) loaderPctEl.textContent = '100%';
     if (loaderFillEl) loaderFillEl.style.width = '100%';
     if (loaderStageEl) loaderStageEl.textContent = 'Sẵn sàng quét';
+    if (loaderOverlay) loaderOverlay.classList.add('is-done');
+    // Giữ "Sẵn sàng quét" một nhịp rồi mở màn hình ra camera (hiệu ứng xem trong poster-theme.css)
     setTimeout(() => {
-      if (loaderOverlay) loaderOverlay.classList.add('hidden');
-    }, 320);
+      // KHÔNG dùng class 'hidden': xrextras (8th Wall) có sẵn .hidden { display:none !important } -> mất hết hiệu ứng
+      if (loaderOverlay) loaderOverlay.classList.add('loader-out');
+    }, 450);
   }
 
   // Smoothly animate percentage & creep slowly during heavy WASM downloads so UI never looks frozen
@@ -464,6 +473,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     const locName = loc ? loc.name : '';
 
     const revealVideo = () => {
+      // Chỉ hiện video khi ảnh này ĐANG là tiêu điểm (tránh video ảnh phụ bật lại & đè lên thẻ của ảnh khác)
+      if (targetDisplayMode[targetIdx] !== 'full') return;
       if (targetVisibleState[targetIdx] && vid.currentTime > 0.08 && vid.readyState >= 2) {
         videoPlane.setAttribute('visible', 'true');
         videoPlane.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0;');
@@ -507,9 +518,12 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (vid.currentTime > 0.08 && vid.readyState >= 2) {
         revealVideo();
         vid.removeEventListener('timeupdate', onTimeUpdate);
+        vid._pendingReveal = null;
       }
     };
 
+    if (vid._pendingReveal) vid.removeEventListener('timeupdate', vid._pendingReveal);
+    vid._pendingReveal = onTimeUpdate;
     vid.addEventListener('timeupdate', onTimeUpdate);
 
     if (vid.readyState === 0) {
@@ -531,6 +545,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     const vid = document.getElementById(`video-${targetIdx}`);
     const videoPlane = document.getElementById(`target-video-${targetIdx}`);
     if (vid) {
+      // Huỷ lệnh "chờ có hình thì hiện" còn treo, rồi mới dừng video
+      if (vid._pendingReveal) {
+        vid.removeEventListener('timeupdate', vid._pendingReveal);
+        vid._pendingReveal = null;
+      }
       vid.pause();
     }
     if (videoPlane) {
@@ -575,6 +594,7 @@ document.addEventListener('DOMContentLoaded', async () => {
               if (barTop) barTop.setAttribute('position', `0 ${(aspectH / 2 + 0.17).toFixed(3)} 0.04`);
               if (cardLeft) cardLeft.setAttribute('position', `-0.82 0 0.045`);
               if (cardRight) cardRight.setAttribute('position', `0.82 0 0.045`);
+              if (window.ARCanvasRenderer && window.ARCanvasRenderer.syncBottomCard) window.ARCanvasRenderer.syncBottomCard(idx);
             });
           }
           console.log(`✨ [8th Wall SLAM Engine]: Đã cấu hình thành công ${targets.length} Image Targets!`);
@@ -614,11 +634,27 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   const targetDisplayMode = {};
   const cardBaseTopY = {};
+  const texturesUploaded = new Set();
+  const pinTextureUploaded = new Set();
+  // Grace period khi mất dấu: 8th Wall hay "nháy" lost/found khi nhiều ảnh cùng khung -> giữ focus, không nhảy lung tung
+  const LOST_GRACE_MS = 450;
+  const lostTimers = {};
 
   function animateOpenCards(idx) {
     const barTop = document.getElementById(`bar-top-${idx}`);
     const cardLeft = document.getElementById(`card-left-${idx}`);
     const cardRight = document.getElementById(`card-right-${idx}`);
+    const cardBottom = document.getElementById(`card-bottom-${idx}`);
+
+    if (cardBottom && cardBottom.dataset.empty !== '1' && window.ARCanvasRenderer) {
+      const y = window.ARCanvasRenderer.bottomCardY(idx);
+      cardBottom.removeAttribute('animation__scale');
+      cardBottom.removeAttribute('animation__pos');
+      cardBottom.setAttribute('scale', '0.86 0.2 1');
+      cardBottom.setAttribute('position', `0 ${(y + 0.08).toFixed(3)} 0.045`);
+      cardBottom.setAttribute('animation__scale', 'property: scale; to: 1 1 1; dur: 380; delay: 140; easing: easeOutBack');
+      cardBottom.setAttribute('animation__pos', `property: position; to: 0 ${y.toFixed(3)} 0.045; dur: 380; delay: 140; easing: easeOutCubic`);
+    }
 
     if (barTop && barTop.object3D) {
       if (cardBaseTopY[idx] === undefined) cardBaseTopY[idx] = barTop.object3D.position.y;
@@ -651,8 +687,26 @@ document.addEventListener('DOMContentLoaded', async () => {
   function animatePinPop(miniPin) {
     if (!miniPin) return;
     miniPin.removeAttribute('animation__pin');
+    miniPin.removeAttribute('animation__pulse');
     miniPin.setAttribute('scale', '0.2 0.2 1');
     miniPin.setAttribute('animation__pin', 'property: scale; to: 1 1 1; dur: 280; easing: easeOutBack');
+    // Nhịp "thở" nhẹ liên tục để người dùng biết có thể chạm vào dấu +
+    miniPin.setAttribute('animation__pulse', 'property: scale; from: 1 1 1; to: 1.14 1.14 1; dur: 900; delay: 320; dir: alternate; loop: true; easing: easeInOutSine');
+  }
+
+  // Thứ tự vẽ cố định cho lớp trong suốt (three.js mặc định sắp theo khoảng cách -> video ảnh bên cạnh
+  // có thể bị vẽ đè lên thẻ). Video < pin < thẻ của ảnh đang tiêu điểm.
+  const RENDER_ORDER = { 'target-video-': 1, 'mini-pin-': 2, 'bar-top-': 5, 'card-left-': 5, 'card-right-': 5, 'card-bottom-': 6 };
+
+  function applyRenderOrder(idx, boost) {
+    Object.keys(RENDER_ORDER).forEach((prefix) => {
+      const el = document.getElementById(prefix + idx);
+      const mesh = el && el.getObject3D && el.getObject3D('mesh');
+      if (mesh) {
+        const isCard = RENDER_ORDER[prefix] >= 5;
+        mesh.renderOrder = RENDER_ORDER[prefix] + (isCard && boost ? 10 : 0);
+      }
+    });
   }
 
   function setTargetDisplayMode(idx, mode) {
@@ -662,15 +716,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     const barTop = document.getElementById(`bar-top-${idx}`);
     const cardLeft = document.getElementById(`card-left-${idx}`);
     const cardRight = document.getElementById(`card-right-${idx}`);
+    const cardBottom = document.getElementById(`card-bottom-${idx}`);
     const miniPin = document.getElementById(`mini-pin-${idx}`);
     if (!group) return;
+    // Bỏ qua nếu mode không đổi: tránh re-upload texture & gọi play() lặp lại mỗi lần có ảnh mới vào khung
+    if (prevMode === mode) return;
 
     targetDisplayMode[idx] = mode;
 
     if (mode === 'hidden') {
       group.setAttribute('scale', '0 0 0');
       group.setAttribute('visible', 'false');
-      if (miniPin) miniPin.setAttribute('visible', 'false');
+      if (miniPin) {
+        miniPin.setAttribute('visible', 'false');
+        miniPin.removeAttribute('animation__pulse');
+      }
       stopTargetVideo(idx);
       return;
     }
@@ -680,12 +740,18 @@ document.addEventListener('DOMContentLoaded', async () => {
     group.setAttribute('visible', 'true');
 
     const showFull = mode === 'full';
+    applyRenderOrder(idx, showFull);
     if (showFull) {
-      if (miniPin) miniPin.setAttribute('visible', 'false');
+      if (miniPin) {
+        miniPin.setAttribute('visible', 'false');
+        miniPin.removeAttribute('animation__pulse');
+      }
       if (barTop) barTop.setAttribute('visible', 'true');
       if (cardLeft) cardLeft.setAttribute('visible', 'true');
       if (cardRight) cardRight.setAttribute('visible', 'true');
-      if (window.ARCanvasRenderer) {
+      if (cardBottom) cardBottom.setAttribute('visible', cardBottom.dataset.empty === '1' ? 'false' : 'true');
+      if (window.ARCanvasRenderer && !texturesUploaded.has(idx)) {
+        texturesUploaded.add(idx);
         window.ARCanvasRenderer.refreshTargetTextures(idx);
       }
       if (prevMode !== 'full') {
@@ -712,21 +778,28 @@ document.addEventListener('DOMContentLoaded', async () => {
           cardRight.setAttribute('animation__scale', 'property: scale; to: 0.01 0.8 1; dur: 200; easing: easeInCubic');
           cardRight.setAttribute('animation__pos', 'property: position; to: 0.58 0 0.045; dur: 200; easing: easeInCubic');
         }
+        if (cardBottom) {
+          cardBottom.removeAttribute('animation__scale');
+          cardBottom.setAttribute('animation__scale', 'property: scale; to: 0.8 0.01 1; dur: 200; easing: easeInCubic');
+        }
         setTimeout(() => {
           if (targetDisplayMode[idx] !== 'pin') return;
           if (barTop) barTop.setAttribute('visible', 'false');
           if (cardLeft) cardLeft.setAttribute('visible', 'false');
           if (cardRight) cardRight.setAttribute('visible', 'false');
+          if (cardBottom) cardBottom.setAttribute('visible', 'false');
         }, 210);
       } else {
         if (barTop) barTop.setAttribute('visible', 'false');
         if (cardLeft) cardLeft.setAttribute('visible', 'false');
         if (cardRight) cardRight.setAttribute('visible', 'false');
+        if (cardBottom) cardBottom.setAttribute('visible', 'false');
       }
 
       if (miniPin) {
         miniPin.setAttribute('visible', 'true');
-        if (window.ARCanvasRenderer) {
+        if (window.ARCanvasRenderer && !pinTextureUploaded.has(idx)) {
+          pinTextureUploaded.add(idx);
           window.ARCanvasRenderer.refreshMeshTexture(`mini-pin-${idx}`);
         }
         if (prevMode !== 'pin') {
@@ -756,7 +829,12 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (focusedTargetIdx !== null) {
       const loc = dbLocations[focusedTargetIdx] || dbLocations[String(focusedTargetIdx)];
       const locName = loc ? loc.name : `Địa điểm #${focusedTargetIdx + 1}`;
-      if (statusText) statusText.textContent = `Đã nhận diện: ${locName}`;
+      const others = activeTargets.size - 1;
+      if (statusText) {
+        statusText.textContent = others > 0
+          ? `Đã nhận diện: ${locName} · chạm dấu + để xem ${others} ảnh khác`
+          : `Đã nhận diện: ${locName}`;
+      }
     }
   }
 
@@ -797,6 +875,11 @@ document.addEventListener('DOMContentLoaded', async () => {
     group.setAttribute('rotation', getTargetRotation());
 
     const onFound = () => {
+      // Tìm lại trong grace period -> huỷ lệnh ẩn, giữ nguyên trạng thái (không reset video/animation)
+      if (lostTimers[targetIdx]) {
+        clearTimeout(lostTimers[targetIdx]);
+        lostTimers[targetIdx] = null;
+      }
       if (targetVisibleState[targetIdx]) return;
       targetVisibleState[targetIdx] = true;
 
@@ -810,6 +893,14 @@ document.addEventListener('DOMContentLoaded', async () => {
     };
 
     const onLost = () => {
+      if (!targetVisibleState[targetIdx] || lostTimers[targetIdx]) return;
+      lostTimers[targetIdx] = setTimeout(() => {
+        lostTimers[targetIdx] = null;
+        commitLost();
+      }, LOST_GRACE_MS);
+    };
+
+    const commitLost = () => {
       if (!targetVisibleState[targetIdx]) return;
       targetVisibleState[targetIdx] = false;
 
@@ -893,7 +984,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (modalTitle) modalTitle.textContent = data.name || `Địa điểm #${targetIdx + 1}`;
       if (modalBadge) {
         const reg = data.region || 'Việt Nam';
-        const regionColor = reg === 'Miền Trung' ? '#C7832B' : (reg === 'Miền Nam' ? '#286936' : '#941B1E');
+        const regionColor = reg === 'Miền Trung' ? '#DA900E' : (reg === 'Miền Nam' ? '#3A7B30' : '#AA221B');
         modalBadge.textContent = reg;
         modalBadge.style.background = regionColor;
         if (fullscreenCard) {
@@ -1092,7 +1183,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       const group = document.getElementById(`spatial-group-${idx}`);
       if (!group) continue;
       if (group.getAttribute('visible') === 'true') {
-        ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
+        ['bar-top-', 'card-left-', 'card-right-', 'card-bottom-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
           const el = document.getElementById(prefix + idx);
           if (el && el.object3D) {
             el.object3D.traverse((child) => {
@@ -1109,7 +1200,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Nếu vì lý do nào đó targetVisibleState chưa kịp cập nhật, fallback kiểm tra toàn bộ targets
     if (candidateMeshes.length === 0) {
       for (let idx = 0; idx < totalTargetSlots; idx++) {
-        ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
+        ['bar-top-', 'card-left-', 'card-right-', 'card-bottom-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
           const el = document.getElementById(prefix + idx);
           if (el && el.object3D) {
             el.object3D.traverse((child) => {
@@ -1205,7 +1296,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       }
     };
 
-    ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-video-', 'mini-pin-'].forEach((prefix) => {
+    ['bar-top-', 'card-left-', 'card-right-', 'card-bottom-', 'target-frame-', 'target-video-', 'mini-pin-'].forEach((prefix) => {
       const el = document.getElementById(prefix + i);
       if (el) {
         el.addEventListener('click', handleTargetClick);
