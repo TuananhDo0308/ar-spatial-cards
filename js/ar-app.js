@@ -466,7 +466,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const revealVideo = () => {
       if (targetVisibleState[targetIdx] && vid.currentTime > 0.08 && vid.readyState >= 2) {
         videoPlane.setAttribute('visible', 'true');
-        videoPlane.setAttribute('material', 'transparent: true; opacity: 1.0; roughness: 0.2;');
+        videoPlane.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0;');
         updateVideoLoadingUI(targetIdx, false);
       }
     };
@@ -536,7 +536,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (videoPlane) {
       // Ẩn hoàn toàn plane video lập tức khi mất dấu để không che ảnh ngoài đời
       videoPlane.setAttribute('visible', 'false');
-      videoPlane.setAttribute('material', 'transparent: true; opacity: 0.0; roughness: 0.2;');
+      videoPlane.setAttribute('material', 'shader: flat; transparent: true; opacity: 0.0;');
     }
   }
 
@@ -594,12 +594,13 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ==========================================================================
-  // 4.5. CHỐNG ĐÈ THẺ KHI QUÉT POSTER DÀY (SINGLE-FOCUS CENTER-OF-SCREEN LOCK)
+  // 4.5. CHỐNG ĐÈ THẺ + NÚT CHỌN NHANH (MINI PIN) CHO CÁC ẢNH XUNG QUANH
   // ==========================================================================
-  // Trên Backdrop ANLS.pdf các ảnh nằm rất sát nhau -> 8th Wall có thể nhận diện 2-3 ảnh cùng lúc.
-  // Cơ chế này chỉ hiển thị DUY NHẤT 1 ảnh gần tâm màn hình điện thoại nhất (có ngưỡng chống giật),
-  // tự động ẩn thẻ & tạm dừng video của các ảnh bên cạnh để tuyệt đối không bao giờ đè bảng lên nhau!
+  // - Ảnh tiêu điểm (focusedTargetIdx): hiện Video 16:9 + 3 thẻ thông tin Di sản.
+  // - Các ảnh khác xung quanh trong khung hình: chỉ hiện 1 nút gọn (mini-pin) nằm trong ảnh;
+  //   người dùng chạm vào nút đó -> lập tức chuyển tiêu điểm & mở full 3 thẻ + video của ảnh đó!
   let focusedTargetIdx = null;
+  let manualLockUntil = 0;
   const _projVec = typeof THREE !== 'undefined' ? new THREE.Vector3() : null;
 
   function getTargetCenterDist(idx) {
@@ -611,32 +612,148 @@ document.addEventListener('DOMContentLoaded', async () => {
     return Math.hypot(_projVec.x, _projVec.y);
   }
 
-  function applyFocusedTarget(newFocusIdx) {
-    if (focusedTargetIdx === newFocusIdx) return;
+  const targetDisplayMode = {};
+  const cardBaseTopY = {};
 
-    // Ẩn & tạm dừng video của target cũ
-    if (focusedTargetIdx !== null) {
-      const oldGroup = document.getElementById(`spatial-group-${focusedTargetIdx}`);
-      if (oldGroup) {
-        oldGroup.setAttribute('scale', '0 0 0');
-        oldGroup.setAttribute('visible', 'false');
+  function animateOpenCards(idx) {
+    const barTop = document.getElementById(`bar-top-${idx}`);
+    const cardLeft = document.getElementById(`card-left-${idx}`);
+    const cardRight = document.getElementById(`card-right-${idx}`);
+
+    if (barTop && barTop.object3D) {
+      if (cardBaseTopY[idx] === undefined) cardBaseTopY[idx] = barTop.object3D.position.y;
+      const topY = cardBaseTopY[idx];
+      barTop.removeAttribute('animation__scale');
+      barTop.removeAttribute('animation__pos');
+      barTop.setAttribute('scale', '0.68 0.68 1');
+      barTop.setAttribute('position', `0 ${(topY - 0.10).toFixed(3)} 0.04`);
+      barTop.setAttribute('animation__scale', 'property: scale; to: 1 1 1; dur: 320; easing: easeOutBack');
+      barTop.setAttribute('animation__pos', `property: position; to: 0 ${topY.toFixed(3)} 0.04; dur: 300; easing: easeOutCubic`);
+    }
+    if (cardLeft) {
+      cardLeft.removeAttribute('animation__scale');
+      cardLeft.removeAttribute('animation__pos');
+      cardLeft.setAttribute('scale', '0.12 0.88 1');
+      cardLeft.setAttribute('position', '-0.58 0 0.045');
+      cardLeft.setAttribute('animation__scale', 'property: scale; to: 1 1 1; dur: 360; delay: 60; easing: easeOutCubic');
+      cardLeft.setAttribute('animation__pos', 'property: position; to: -0.82 0 0.045; dur: 360; delay: 60; easing: easeOutCubic');
+    }
+    if (cardRight) {
+      cardRight.removeAttribute('animation__scale');
+      cardRight.removeAttribute('animation__pos');
+      cardRight.setAttribute('scale', '0.12 0.88 1');
+      cardRight.setAttribute('position', '0.58 0 0.045');
+      cardRight.setAttribute('animation__scale', 'property: scale; to: 1 1 1; dur: 360; delay: 60; easing: easeOutCubic');
+      cardRight.setAttribute('animation__pos', 'property: position; to: 0.82 0 0.045; dur: 360; delay: 60; easing: easeOutCubic');
+    }
+  }
+
+  function animatePinPop(miniPin) {
+    if (!miniPin) return;
+    miniPin.removeAttribute('animation__pin');
+    miniPin.setAttribute('scale', '0.2 0.2 1');
+    miniPin.setAttribute('animation__pin', 'property: scale; to: 1 1 1; dur: 280; easing: easeOutBack');
+  }
+
+  function setTargetDisplayMode(idx, mode) {
+    // mode: 'full' | 'pin' | 'hidden'
+    const prevMode = targetDisplayMode[idx];
+    const group = document.getElementById(`spatial-group-${idx}`);
+    const barTop = document.getElementById(`bar-top-${idx}`);
+    const cardLeft = document.getElementById(`card-left-${idx}`);
+    const cardRight = document.getElementById(`card-right-${idx}`);
+    const miniPin = document.getElementById(`mini-pin-${idx}`);
+    if (!group) return;
+
+    targetDisplayMode[idx] = mode;
+
+    if (mode === 'hidden') {
+      group.setAttribute('scale', '0 0 0');
+      group.setAttribute('visible', 'false');
+      if (miniPin) miniPin.setAttribute('visible', 'false');
+      stopTargetVideo(idx);
+      return;
+    }
+
+    group.setAttribute('rotation', targetRotationMap[idx] || '0 0 -90');
+    group.setAttribute('scale', '1 1 1');
+    group.setAttribute('visible', 'true');
+
+    const showFull = mode === 'full';
+    if (showFull) {
+      if (miniPin) miniPin.setAttribute('visible', 'false');
+      if (barTop) barTop.setAttribute('visible', 'true');
+      if (cardLeft) cardLeft.setAttribute('visible', 'true');
+      if (cardRight) cardRight.setAttribute('visible', 'true');
+      if (window.ARCanvasRenderer) {
+        window.ARCanvasRenderer.refreshTargetTextures(idx);
       }
-      stopTargetVideo(focusedTargetIdx);
+      if (prevMode !== 'full') {
+        animateOpenCards(idx);
+      }
+      playTargetVideo(idx);
+    } else {
+      // Thu gọn điểm cũ về Mini Pin kèm hiệu ứng mượt
+      stopTargetVideo(idx);
+      if (prevMode === 'full') {
+        if (barTop) {
+          barTop.removeAttribute('animation__scale');
+          barTop.setAttribute('animation__scale', 'property: scale; to: 0.01 0.01 1; dur: 200; easing: easeInCubic');
+        }
+        if (cardLeft) {
+          cardLeft.removeAttribute('animation__scale');
+          cardLeft.removeAttribute('animation__pos');
+          cardLeft.setAttribute('animation__scale', 'property: scale; to: 0.01 0.8 1; dur: 200; easing: easeInCubic');
+          cardLeft.setAttribute('animation__pos', 'property: position; to: -0.58 0 0.045; dur: 200; easing: easeInCubic');
+        }
+        if (cardRight) {
+          cardRight.removeAttribute('animation__scale');
+          cardRight.removeAttribute('animation__pos');
+          cardRight.setAttribute('animation__scale', 'property: scale; to: 0.01 0.8 1; dur: 200; easing: easeInCubic');
+          cardRight.setAttribute('animation__pos', 'property: position; to: 0.58 0 0.045; dur: 200; easing: easeInCubic');
+        }
+        setTimeout(() => {
+          if (targetDisplayMode[idx] !== 'pin') return;
+          if (barTop) barTop.setAttribute('visible', 'false');
+          if (cardLeft) cardLeft.setAttribute('visible', 'false');
+          if (cardRight) cardRight.setAttribute('visible', 'false');
+        }, 210);
+      } else {
+        if (barTop) barTop.setAttribute('visible', 'false');
+        if (cardLeft) cardLeft.setAttribute('visible', 'false');
+        if (cardRight) cardRight.setAttribute('visible', 'false');
+      }
+
+      if (miniPin) {
+        miniPin.setAttribute('visible', 'true');
+        if (window.ARCanvasRenderer) {
+          window.ARCanvasRenderer.refreshMeshTexture(`mini-pin-${idx}`);
+        }
+        if (prevMode !== 'pin') {
+          animatePinPop(miniPin);
+        }
+      }
+    }
+  }
+
+  function applyFocusedTarget(newFocusIdx, isManualSelect = false) {
+    if (isManualSelect) {
+      manualLockUntil = Date.now() + 3000;
     }
 
     focusedTargetIdx = newFocusIdx;
     currentDetectedTarget = newFocusIdx;
 
-    // Hiện & phát video của target mới đang nằm giữa tầm ngắm
-    if (focusedTargetIdx !== null) {
-      const group = document.getElementById(`spatial-group-${focusedTargetIdx}`);
-      if (group) {
-        group.setAttribute('rotation', targetRotationMap[focusedTargetIdx] || '0 0 -90');
-        group.setAttribute('scale', '1 1 1');
-        group.setAttribute('visible', 'true');
+    // Cập nhật hiển thị cho toàn bộ các ảnh đang nằm trong tầm camera
+    activeTargets.forEach((idx) => {
+      if (idx === focusedTargetIdx) {
+        setTargetDisplayMode(idx, 'full');
+      } else {
+        setTargetDisplayMode(idx, 'pin');
       }
-      playTargetVideo(focusedTargetIdx);
+    });
 
+    if (focusedTargetIdx !== null) {
       const loc = dbLocations[focusedTargetIdx] || dbLocations[String(focusedTargetIdx)];
       const locName = loc ? loc.name : `Địa điểm #${focusedTargetIdx + 1}`;
       if (statusText) statusText.textContent = `Đã nhận diện: ${locName}`;
@@ -645,42 +762,29 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   function evaluateFocusedTarget() {
     if (activeTargets.size === 0) {
-      applyFocusedTarget(null);
-      return;
-    }
-    if (activeTargets.size === 1) {
-      applyFocusedTarget(Array.from(activeTargets)[0]);
+      focusedTargetIdx = null;
+      currentDetectedTarget = null;
       return;
     }
 
-    // Nhiều ảnh cùng trong khung hình -> chọn ảnh gần tâm màn hình nhất
+    // Nếu điểm đang mở vẫn nằm trong khung camera -> GIỮ NGUYÊN (chỉ đổi khi user bấm Mini Pin điểm khác hoặc điểm cũ ra khỏi khung hình)
+    if (focusedTargetIdx !== null && activeTargets.has(focusedTargetIdx)) {
+      applyFocusedTarget(focusedTargetIdx, false);
+      return;
+    }
+
+    // Nếu chưa có điểm nào đang mở (hoặc điểm cũ vừa mất dấu) -> mở điểm gần tâm màn hình nhất
     let bestIdx = null;
     let bestDist = Infinity;
-    let currentDist = Infinity;
-
     activeTargets.forEach((idx) => {
       const d = getTargetCenterDist(idx);
-      if (idx === focusedTargetIdx) currentDist = d;
       if (d < bestDist) {
         bestDist = d;
         bestIdx = idx;
       }
     });
-
-    // Ngưỡng trễ (hysteresis 0.14 NDC) giúp không bị nhấp nháy qua lại giữa 2 ảnh sát nhau
-    if (focusedTargetIdx === null || !activeTargets.has(focusedTargetIdx)) {
-      applyFocusedTarget(bestIdx);
-    } else if (bestIdx !== focusedTargetIdx && bestDist + 0.14 < currentDist) {
-      applyFocusedTarget(bestIdx);
-    }
+    applyFocusedTarget(bestIdx, false);
   }
-
-  // Kiểm tra tiêu điểm mượt mỗi 180ms khi đang thấy từ 2 ảnh trở lên
-  setInterval(() => {
-    if (activeTargets.size > 1 && !isModalOpen) {
-      evaluateFocusedTarget();
-    }
-  }, 180);
 
   function setupTracking(targetIdx) {
     const el = document.getElementById(`target-entity-${targetIdx}`);
@@ -702,7 +806,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (statusDot) statusDot.classList.add('active');
       if (reticle) reticle.classList.add('hidden');
 
-      // Chỉ hiện đúng 1 ảnh gần tâm camera nhất (chống đè thẻ trên Backdrop)
       evaluateFocusedTarget();
     };
 
@@ -711,9 +814,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       targetVisibleState[targetIdx] = false;
 
       activeTargets.delete(targetIdx);
-      stopTargetVideo(targetIdx);
-      group.setAttribute('scale', '0 0 0');
-      group.setAttribute('visible', 'false');
+      setTargetDisplayMode(targetIdx, 'hidden');
 
       if (focusedTargetIdx === targetIdx) {
         focusedTargetIdx = null;
@@ -953,7 +1054,37 @@ document.addEventListener('DOMContentLoaded', async () => {
 
     raycaster.setFromCamera(pointer, camera);
 
-    // Chỉ kiểm tra va chạm trên target đang hiển thị tiêu điểm (tránh chạm nhầm ảnh bên cạnh bị ẩn)
+    // 1. Ưu tiên kiểm tra xem người dùng có chạm vào Mini Pin hoặc vùng ảnh của các điểm xung quanh không
+    const pinMeshes = [];
+    activeTargets.forEach((idx) => {
+      if (idx === focusedTargetIdx) return;
+      ['mini-pin-', 'target-frame-'].forEach((prefix) => {
+        const el = document.getElementById(prefix + idx);
+        if (el && el.object3D) {
+          el.object3D.traverse((child) => {
+            if (child.isMesh) {
+              child.userData.pinIdx = idx;
+              pinMeshes.push(child);
+            }
+          });
+        }
+      });
+    });
+
+    if (pinMeshes.length > 0) {
+      const pinHits = raycaster.intersectObjects(pinMeshes, true);
+      if (pinHits.length > 0 && pinHits[0].object.userData.pinIdx !== undefined) {
+        const nextIdx = pinHits[0].object.userData.pinIdx;
+        lastTriggerTime = Date.now(); // Chặn sự kiện click dự phòng mở nhầm Modal chi tiết!
+        if (navigator.vibrate) {
+          try { navigator.vibrate(15); } catch (e) {}
+        }
+        applyFocusedTarget(nextIdx, true);
+        return;
+      }
+    }
+
+    // 2. Kiểm tra va chạm trên 3 thẻ của ảnh đang tiêu điểm -> mở Modal chi tiết
     candidateMeshes.length = 0;
     const indicesToCheck = focusedTargetIdx !== null ? [focusedTargetIdx] : [];
     for (let k = 0; k < indicesToCheck.length; k++) {
@@ -1027,7 +1158,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (isModalOpen || isModalOpening) return;
       if (
         e.target &&
-        (e.target.closest('.top-bar') || e.target.closest('.fullscreen-modal') || e.target.closest('#camera-toast') || e.target.closest('.brand-logo-pill'))
+        (e.target.closest('.top-bar') || e.target.closest('.fullscreen-modal') || e.target.closest('#camera-toast') || e.target.closest('.brand-logo-pill') || e.target.closest('.record-ar-btn') || e.target.closest('.nearby-switcher-bar'))
       ) {
         return;
       }
@@ -1051,33 +1182,214 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (isModalOpen || isModalOpening) return;
     if (
       e.target &&
-      (e.target.closest('.top-bar') || e.target.closest('.fullscreen-modal') || e.target.closest('#camera-toast'))
+      (e.target.closest('.top-bar') || e.target.closest('.fullscreen-modal') || e.target.closest('#camera-toast') || e.target.closest('.record-ar-btn') || e.target.closest('.nearby-switcher-bar'))
     ) {
       return;
     }
     handleScreenTouch(e.clientX, e.clientY);
   });
 
-  // Giữ sự kiện click A-Frame làm lớp bảo hiểm thứ 2
+  // Lớp bảo hiểm click A-Frame: nếu bấm vào điểm phụ -> chuyển AR sang điểm đó (KHÔNG mở Modal!)
   for (let i = 0; i < totalTargetSlots; i++) {
-    ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-poster-', 'target-video-'].forEach((prefix) => {
+    const handleTargetClick = () => {
+      if (isModalOpen || isModalOpening) return;
+      if (Date.now() - lastTriggerTime < 550) return;
+      if (i !== focusedTargetIdx) {
+        lastTriggerTime = Date.now();
+        if (navigator.vibrate) {
+          try { navigator.vibrate(15); } catch (err) {}
+        }
+        applyFocusedTarget(i, true);
+      } else {
+        triggerCardOpen(i);
+      }
+    };
+
+    ['bar-top-', 'card-left-', 'card-right-', 'target-frame-', 'target-video-', 'mini-pin-'].forEach((prefix) => {
       const el = document.getElementById(prefix + i);
       if (el) {
-        el.addEventListener('click', (e) => {
-          if (!isModalOpen && !isModalOpening) {
-            triggerCardOpen(i);
-          }
-        });
+        el.addEventListener('click', handleTargetClick);
       }
     });
 
     const groupEl = document.getElementById(`spatial-group-${i}`);
     if (groupEl) {
-      groupEl.addEventListener('click', (e) => {
-        if (!isModalOpen && !isModalOpening) {
-          triggerCardOpen(i);
-        }
-      });
+      groupEl.addEventListener('click', handleTargetClick);
     }
+  }
+
+  // ==========================================================================
+  // 8. QUAY VIDEO MÀN HÌNH AR (CAPTURE STREAM + MEDIARECORDER CHO iOS & ANDROID)
+  // ==========================================================================
+  const btnRecordAR = document.getElementById('btn-record-ar');
+  const btnRecordText = document.getElementById('btn-record-text');
+  const recPreviewModal = document.getElementById('record-preview-modal');
+  const recPreviewVideo = document.getElementById('rec-preview-video');
+  const btnCloseRecPreview = document.getElementById('btn-close-rec-preview');
+  const btnRecDiscard = document.getElementById('btn-rec-discard');
+  const btnRecSave = document.getElementById('btn-rec-save');
+
+  let mediaRecorder = null;
+  let recordedChunks = [];
+  let recordedBlob = null;
+  let recordedUrl = null;
+  let recordedMime = 'video/mp4';
+  let recordTimerInterval = null;
+  let recordStartTime = 0;
+  let isRecordingAR = false;
+
+  function formatRecTime(sec) {
+    const m = String(Math.floor(sec / 60)).padStart(2, '0');
+    const s = String(sec % 60).padStart(2, '0');
+    return `${m}:${s}`;
+  }
+
+  function pickSupportedMime() {
+    if (typeof MediaRecorder === 'undefined') return '';
+    const candidates = [
+      'video/mp4;codecs=avc1.42E01E',
+      'video/mp4',
+      'video/webm;codecs=vp9',
+      'video/webm;codecs=vp8',
+      'video/webm'
+    ];
+    for (let i = 0; i < candidates.length; i++) {
+      if (MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(candidates[i])) {
+        return candidates[i];
+      }
+    }
+    return '';
+  }
+
+  function closeRecPreview() {
+    if (recPreviewVideo) {
+      recPreviewVideo.pause();
+      recPreviewVideo.removeAttribute('src');
+    }
+    if (recPreviewModal) recPreviewModal.classList.remove('active');
+    if (recordedUrl) {
+      URL.revokeObjectURL(recordedUrl);
+      recordedUrl = null;
+    }
+    recordedBlob = null;
+    isModalOpen = false;
+  }
+
+  function openRecPreview(blob, mime) {
+    recordedBlob = blob;
+    recordedMime = mime || blob.type || 'video/mp4';
+    if (recordedUrl) URL.revokeObjectURL(recordedUrl);
+    recordedUrl = URL.createObjectURL(blob);
+
+    if (recPreviewVideo) {
+      recPreviewVideo.src = recordedUrl;
+      recPreviewVideo.play().catch(() => {});
+    }
+    if (recPreviewModal) {
+      isModalOpen = true;
+      recPreviewModal.classList.add('active');
+    }
+  }
+
+  function startARRecording() {
+    const canvas = sceneEl && sceneEl.canvas ? sceneEl.canvas : document.querySelector('canvas.a-canvas');
+    if (!canvas || typeof canvas.captureStream !== 'function' || typeof MediaRecorder === 'undefined') {
+      alert('Trình duyệt hiện tại không hỗ trợ quay video trực tiếp từ WebAR.');
+      return;
+    }
+
+    try {
+      const stream = canvas.captureStream(30);
+      const mime = pickSupportedMime();
+      const options = mime ? { mimeType: mime, videoBitsPerSecond: 4500000 } : { videoBitsPerSecond: 4500000 };
+      recordedChunks = [];
+      mediaRecorder = new MediaRecorder(stream, options);
+
+      mediaRecorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = () => {
+        clearInterval(recordTimerInterval);
+        isRecordingAR = false;
+        if (btnRecordAR) btnRecordAR.classList.remove('recording');
+        if (btnRecordText) btnRecordText.textContent = 'Quay video';
+        stream.getTracks().forEach((t) => t.stop());
+
+        if (recordedChunks.length > 0) {
+          const finalMime = (mediaRecorder && mediaRecorder.mimeType) || mime || 'video/mp4';
+          const blob = new Blob(recordedChunks, { type: finalMime });
+          openRecPreview(blob, finalMime);
+        }
+      };
+
+      mediaRecorder.start(250);
+      isRecordingAR = true;
+      recordStartTime = Date.now();
+      if (btnRecordAR) btnRecordAR.classList.add('recording');
+      if (btnRecordText) btnRecordText.textContent = 'Dừng · 00:00';
+      if (navigator.vibrate) navigator.vibrate(20);
+
+      recordTimerInterval = setInterval(() => {
+        const elapsed = Math.floor((Date.now() - recordStartTime) / 1000);
+        if (btnRecordText) btnRecordText.textContent = `Dừng · ${formatRecTime(elapsed)}`;
+      }, 500);
+    } catch (err) {
+      console.error('Lỗi bắt đầu quay video AR:', err);
+      alert('Không thể bắt đầu quay video: ' + err.message);
+    }
+  }
+
+  function stopARRecording() {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+      if (navigator.vibrate) navigator.vibrate(15);
+    }
+  }
+
+  if (btnRecordAR) {
+    btnRecordAR.addEventListener('click', (e) => {
+      e.stopPropagation();
+      if (isRecordingAR) stopARRecording();
+      else startARRecording();
+    });
+  }
+
+  if (btnCloseRecPreview) btnCloseRecPreview.addEventListener('click', closeRecPreview);
+  if (btnRecDiscard) btnRecDiscard.addEventListener('click', closeRecPreview);
+  if (recPreviewModal) {
+    recPreviewModal.addEventListener('click', (e) => {
+      if (e.target === recPreviewModal) closeRecPreview();
+    });
+  }
+
+  if (btnRecSave) {
+    btnRecSave.addEventListener('click', async () => {
+      if (!recordedBlob) return;
+      const ext = recordedMime.includes('mp4') ? 'mp4' : 'webm';
+      const filename = `ANLS2026_AR_${Date.now()}.${ext}`;
+      const file = new File([recordedBlob], filename, { type: recordedMime });
+
+      // Ưu tiên Web Share API trên iPhone/Android (cho phép bấm "Lưu video" thẳng vào Thư viện ảnh)
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        try {
+          await navigator.share({
+            files: [file],
+            title: 'Video AR Di sản Việt Nam 2026'
+          });
+          return;
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Fallback tải trực tiếp tệp video
+      const a = document.createElement('a');
+      a.href = recordedUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+    });
   }
 });

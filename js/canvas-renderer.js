@@ -471,6 +471,67 @@ function drawRightCard(canvasId, data) {
   drawHeritageButton(ctx, 32, h - 94, w - 64, 60, 'Xem chi tiết', theme, true);
 }
 
+/**
+ * 4. MINI PIN (256x256): Nút tròn Di sản tinh tế (vòng vàng đồng + biểu tượng dấu cộng mở AR, gọn đẹp)
+ */
+function drawMiniPin(canvasId, data) {
+  if (!data) return;
+  const canvas = document.getElementById(canvasId);
+  if (!canvas) return;
+
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext('2d');
+  const cx = 128;
+  const cy = 128;
+  const theme = getRegionTheme(data);
+
+  ctx.clearRect(0, 0, 256, 256);
+
+  // Vòng hào quang vàng đồng dịu bên ngoài
+  const halo = ctx.createRadialGradient(cx, cy, 64, cx, cy, 122);
+  halo.addColorStop(0, 'rgba(212, 168, 83, 0.50)');
+  halo.addColorStop(0.6, 'rgba(212, 168, 83, 0.16)');
+  halo.addColorStop(1, 'rgba(212, 168, 83, 0)');
+  ctx.fillStyle = halo;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 122, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Viền ngoài đặc màu vùng miền
+  ctx.fillStyle = theme.primary;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 80, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Vòng chỉ vàng đồng sang trọng
+  ctx.strokeStyle = '#E5BE67';
+  ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 72, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Tâm giấy dó kem sáng
+  const innerBg = ctx.createRadialGradient(cx - 12, cy - 12, 6, cx, cy, 62);
+  innerBg.addColorStop(0, '#FFFDF6');
+  innerBg.addColorStop(1, '#F5E6BE');
+  ctx.fillStyle = innerBg;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 62, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Biểu tượng dấu cộng (+) bo tròn tối giản màu vùng miền ở chính giữa
+  ctx.strokeStyle = theme.primary;
+  ctx.lineWidth = 11;
+  ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(cx, cy - 24);
+  ctx.lineTo(cx, cy + 24);
+  ctx.moveTo(cx - 24, cy);
+  ctx.lineTo(cx + 24, cy);
+  ctx.stroke();
+}
+
 function refreshMeshTexture(elementId) {
   const el = document.getElementById(elementId);
   if (!el) return;
@@ -485,6 +546,7 @@ function refreshTargetTextures(targetIdx) {
   refreshMeshTexture(`bar-top-${targetIdx}`);
   refreshMeshTexture(`card-left-${targetIdx}`);
   refreshMeshTexture(`card-right-${targetIdx}`);
+  refreshMeshTexture(`mini-pin-${targetIdx}`);
 }
 
 function refreshAllTextures(count = 19) {
@@ -498,6 +560,7 @@ function renderTargetCanvases(targetIdx, data) {
   drawTopBar(`canvas-top-${targetIdx}`, data);
   drawLeftCard(`canvas-left-${targetIdx}`, data);
   drawRightCard(`canvas-right-${targetIdx}`, data);
+  drawMiniPin(`canvas-pin-${targetIdx}`, data);
   refreshTargetTextures(targetIdx);
 }
 

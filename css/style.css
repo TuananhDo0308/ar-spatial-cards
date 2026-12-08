@@ -512,7 +512,7 @@ body {
 }
 
 /* ==========================================================================
-   7. LIQUID GLASS LOADING OVERLAY (PERCENTAGE PROGRESS)
+   7. HERITAGE LOADING OVERLAY & PILLS (ĐỒNG BỘ BACKDROP ANLS.PDF)
    ========================================================================== */
 .ar-loader-overlay {
   position: fixed;
@@ -521,10 +521,11 @@ body {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 24px;
-  background: rgba(5, 7, 12, 0.72);
-  backdrop-filter: blur(22px) saturate(160%);
-  -webkit-backdrop-filter: blur(22px) saturate(160%);
+  padding: 20px;
+  background:
+    radial-gradient(circle at 50% 34%, rgba(148, 27, 30, 0.34) 0%, rgba(28, 16, 8, 0.88) 64%, rgba(15, 9, 4, 0.96) 100%);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
   transition: opacity 0.42s ease, visibility 0.42s ease;
 }
 
@@ -534,60 +535,201 @@ body {
   pointer-events: none;
 }
 
-.ar-loader-card {
+.ar-loader-card.heritage-loader-card {
+  position: relative;
   width: 100%;
-  max-width: 310px;
-  border-radius: 24px;
-  padding: 22px 22px 20px 22px;
+  max-width: 344px;
+  border-radius: 20px;
+  padding: 24px 22px 20px 22px;
+  background:
+    radial-gradient(90% 45% at 50% 0%, rgba(212, 168, 83, 0.24) 0%, transparent 72%),
+    linear-gradient(166deg, #FFFBF0 0%, #F7EBC7 56%, #ECDA9F 100%);
+  border: 2.5px solid #941B1E;
+  box-shadow:
+    inset 0 0 0 5px rgba(255, 251, 240, 0.92),
+    inset 0 0 0 6.5px rgba(198, 151, 73, 0.8),
+    0 28px 70px rgba(12, 6, 2, 0.68);
+  overflow: hidden;
+}
+
+/* 4 góc trang trí hoa văn triển lãm */
+.loader-corner {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-color: #941B1E;
+  border-style: solid;
+  pointer-events: none;
+  opacity: 0.72;
+}
+.loader-corner.tl { top: 11px; left: 11px; border-width: 2px 0 0 2px; border-top-left-radius: 4px; }
+.loader-corner.tr { top: 11px; right: 11px; border-width: 2px 2px 0 0; border-top-right-radius: 4px; }
+.loader-corner.bl { bottom: 11px; left: 11px; border-width: 0 0 2px 2px; border-bottom-left-radius: 4px; }
+.loader-corner.br { bottom: 11px; right: 11px; border-width: 0 2px 2px 0; border-bottom-right-radius: 4px; }
+
+.loader-header-block {
+  text-align: center;
+  margin-bottom: 16px;
+  padding-top: 2px;
+}
+
+.loader-hero-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.94rem;
+  font-weight: 800;
+  line-height: 1.44;
+  color: #8E1A1D;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  text-shadow: 0 1px 0 rgba(255, 252, 240, 0.9);
+  margin-bottom: 13px;
+}
+
+.loader-ornament-divider {
+  position: relative;
+  height: 1px;
+  width: 78%;
+  margin: 0 auto;
+  background: linear-gradient(90deg, transparent, rgba(176, 128, 48, 0.75) 50%, transparent);
+}
+
+.loader-ornament-divider span {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 7px;
+  height: 7px;
+  background: #C69749;
+  transform: translate(-50%, -50%) rotate(45deg);
+}
+
+.loader-progress-block {
+  padding: 13px 14px 12px 14px;
+  border-radius: 13px;
+  background: rgba(255, 252, 244, 0.62);
+  border: 1px solid rgba(198, 151, 73, 0.42);
+  margin-bottom: 16px;
 }
 
 .ar-loader-top {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 12px;
+  margin-bottom: 9px;
 }
 
 .ar-loader-title {
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: rgba(248, 250, 252, 0.92);
-  letter-spacing: -0.01em;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #3D2B1D;
 }
 
 .ar-loader-pct {
-  font-size: 1.25rem;
-  font-weight: 700;
+  font-size: 1.24rem;
+  font-weight: 800;
   font-variant-numeric: tabular-nums;
   letter-spacing: -0.02em;
-  color: #ffffff;
+  color: #941B1E;
 }
 
 .ar-loader-track {
+  position: relative;
   width: 100%;
-  height: 5px;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(148, 27, 30, 0.13);
+  border: 1px solid rgba(198, 151, 73, 0.35);
   overflow: hidden;
-  margin-bottom: 11px;
+  margin-bottom: 9px;
 }
 
 .ar-loader-fill {
+  position: relative;
   height: 100%;
   width: 0%;
   border-radius: 999px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.75), #ffffff);
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.55);
+  background: linear-gradient(90deg, #C7832B 0%, #B33B22 55%, #941B1E 100%);
   transition: width 0.28s cubic-bezier(0.16, 1, 0.3, 1);
+  overflow: hidden;
+}
+
+.ar-loader-fill::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, transparent, rgba(255, 246, 214, 0.55), transparent);
+  transform: translateX(-100%);
+  animation: loaderShimmer 1.6s ease-in-out infinite;
+}
+
+@keyframes loaderShimmer {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(120%); }
 }
 
 .ar-loader-stage {
-  font-size: 0.76rem;
-  font-weight: 500;
-  color: rgba(248, 250, 252, 0.62);
+  font-size: 0.74rem;
+  font-weight: 600;
+  color: #6A513B;
+  text-align: center;
 }
 
-/* Video Buffering Liquid Glass Pill (hiện khi quét trúng ảnh mà video đang tải) */
+/* Brand Logo Footer trong màn hình Loading (Đúng thứ tự: UEH Green -> 50 năm -> HSV -> Khoa Quản Trị) */
+.loader-brand-footer {
+  text-align: center;
+}
+
+.loader-brand-caption {
+  font-size: 0.62rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: #8A6A42;
+  margin-bottom: 7px;
+}
+
+.loader-brand-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 9px 11px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #FFFDF8 0%, #FBF3DF 100%);
+  border: 1px solid rgba(198, 151, 73, 0.62);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    0 3px 10px rgba(43, 30, 20, 0.08);
+}
+
+.brand-strip-img {
+  height: 29px;
+  width: auto;
+  max-width: 100%;
+  object-fit: contain;
+  display: block;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.brand-sep {
+  width: 1px;
+  height: 18px;
+  background: linear-gradient(180deg, transparent, rgba(198, 151, 73, 0.6), transparent);
+  flex-shrink: 0;
+}
+
+/* Shared Heritage Pill (Video Loading, Brand Logo, Camera Switch) */
+.heritage-pill {
+  background: linear-gradient(160deg, #FDF8E7 0%, #F4E4B6 100%) !important;
+  border: 1.8px solid #941B1E !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(198, 151, 73, 0.45),
+    0 10px 28px rgba(20, 12, 5, 0.42) !important;
+  color: #2B1E14 !important;
+}
+
+/* Video Buffering Heritage Pill */
 .video-loading-pill {
   position: fixed !important;
   top: max(18px, env(safe-area-inset-top));
@@ -602,8 +744,7 @@ body {
   border-radius: 999px;
   z-index: 45;
   font-size: 0.8rem;
-  font-weight: 600;
-  color: rgba(248, 250, 252, 0.94);
+  font-weight: 700;
   letter-spacing: -0.01em;
   white-space: nowrap;
   opacity: 0;
@@ -622,8 +763,8 @@ body {
   width: 14px;
   height: 14px;
   border-radius: 50%;
-  border: 2px solid rgba(255, 255, 255, 0.24);
-  border-top-color: #ffffff;
+  border: 2px solid rgba(148, 27, 30, 0.22);
+  border-top-color: #941B1E;
   animation: videoSpin 0.75s linear infinite;
   flex-shrink: 0;
 }
@@ -634,43 +775,186 @@ body {
   }
 }
 
+.heritage-brand-dot {
+  background: #941B1E !important;
+  box-shadow: 0 0 8px rgba(148, 27, 30, 0.45) !important;
+}
+
+.heritage-brand-text {
+  background: none !important;
+  -webkit-text-fill-color: #2B1E14 !important;
+  color: #2B1E14 !important;
+}
+
+/* Nút Quay Video Màn Hình AR góc dưới phải (Style Di sản) */
+.record-ar-btn {
+  position: fixed !important;
+  bottom: max(18px, env(safe-area-inset-bottom));
+  right: 14px;
+  width: auto !important;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 0 15px;
+  border-radius: 999px;
+  z-index: 30;
+  pointer-events: auto;
+  cursor: pointer;
+  font-size: 0.82rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  transition: transform 0.14s ease, background 0.2s ease;
+}
+
+.record-ar-btn:active {
+  transform: scale(0.95);
+}
+
+.record-ar-btn.recording {
+  background: #941B1E !important;
+  color: #FDF8E7 !important;
+  border-color: #D4A853 !important;
+}
+
+.rec-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #dc2626;
+  flex-shrink: 0;
+  transition: all 0.2s ease;
+}
+
+.record-ar-btn.recording .rec-dot {
+  background: #FDF8E7;
+  border-radius: 2px;
+  animation: recPulse 1s ease-in-out infinite;
+}
+
+@keyframes recPulse {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+/* Modal Xem Lại & Lưu Video Đã Quay */
+.record-preview-card {
+  max-width: 420px;
+}
+
+.rec-preview-player {
+  width: 100%;
+  max-height: 56vh;
+  object-fit: contain;
+  display: block;
+  background: #140E08;
+}
+
+.rec-preview-footer {
+  padding: 16px 20px 20px 20px;
+}
+
+.rec-preview-title {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #2B1E14;
+  margin-bottom: 12px;
+}
+
+.rec-preview-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.35fr;
+  gap: 10px;
+}
+
+.heritage-rec-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 11px 14px;
+  border-radius: 10px;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.14s ease;
+}
+
+.heritage-rec-btn:active {
+  transform: scale(0.97);
+}
+
+.heritage-rec-btn.solid {
+  background: #941B1E;
+  color: #FDF8E7;
+  border: 1.5px solid #D4A853;
+}
+
+.heritage-rec-btn.outline {
+  background: rgba(253, 248, 231, 0.85);
+  color: #941B1E;
+  border: 1.5px solid #941B1E;
+}
+
 /* ==========================================================================
-   8. BRAND LOGO PILL (TUANANHDO - BOTTOM LEFT)
+   8. BRAND LOGO PILL (4 BRAND LOGOS - HERITAGE PARCHMENT PILL BOTTOM LEFT)
    ========================================================================== */
 
 .brand-logo-pill {
   position: fixed !important;
   bottom: max(18px, env(safe-area-inset-bottom));
-  left: 16px;
+  left: 14px;
   width: auto !important;
+  max-width: calc(100vw - 144px);
+  height: 38px;
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 15px;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 12px;
   border-radius: 999px;
   z-index: 30;
   pointer-events: auto;
   user-select: none;
 }
 
-.brand-dot {
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
-  background: #10b981;
-  box-shadow: 0 0 12px #10b981;
+.brand-logos-hud {
+  background: linear-gradient(160deg, #FFFDF6 0%, #F7ECCE 100%) !important;
+  border: 1.8px solid #941B1E !important;
+  box-shadow:
+    inset 0 0 0 2px rgba(198, 151, 73, 0.48),
+    0 10px 28px rgba(20, 12, 5, 0.42) !important;
+}
+
+.hud-brand-img {
+  height: 21px;
+  width: auto;
+  object-fit: contain;
+  display: block;
+  min-width: 0;
+  flex-shrink: 1;
+}
+
+.hud-brand-sep {
+  width: 1px;
+  height: 13px;
+  background: linear-gradient(180deg, transparent, rgba(198, 151, 73, 0.7), transparent);
   flex-shrink: 0;
 }
 
-.brand-text {
-  font-size: 0.92rem;
-  font-weight: 800;
-  letter-spacing: 0.5px;
-  background: linear-gradient(135deg, #ffffff 40%, #a7f3d0 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-  user-select: none;
-  white-space: nowrap;
+@media (max-width: 375px) {
+  .brand-logo-pill {
+    gap: 4px;
+    padding: 0 9px;
+    height: 35px;
+  }
+  .hud-brand-img {
+    height: 18px;
+  }
+  .brand-strip-img {
+    height: 24px;
+  }
 }
 
 

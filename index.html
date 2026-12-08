@@ -27,16 +27,16 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
-  <!-- Stylesheet Hệ thống (Liquid Glass) -->
-  <link rel="stylesheet" href="css/style.css">
-  <link rel="stylesheet" href="css/liquid-glass.css">
+  <!-- Stylesheet Hệ thống (Heritage & Liquid Glass) -->
+  <link rel="stylesheet" href="css/style.css?v=20261208-title">
+  <link rel="stylesheet" href="css/liquid-glass.css?v=20261208-title">
 
   <!-- Dữ liệu địa điểm fallback -->
-  <script src="data/locations.js"></script>
+  <script src="data/locations.js?v=20261208-title"></script>
 
   <!-- Logic vẽ Texture Canvas & Ứng dụng AR -->
-  <script src="js/canvas-renderer.js"></script>
-  <script src="js/ar-app.js"></script>
+  <script src="js/canvas-renderer.js?v=20261208-title"></script>
+  <script src="js/ar-app.js?v=20261208-title"></script>
 </head>
 <body>
 
@@ -51,30 +51,82 @@
     </defs>
   </svg>
 
-  <!-- Liquid Glass Loading Overlay với % tiến trình thực tế -->
+  <!-- Heritage Loading Overlay (Đồng bộ Backdrop ANLS.pdf + Brand Logos) -->
   <div class="ar-loader-overlay" id="ar-loader-overlay">
-    <div class="ar-loader-card liquid-glass-readable">
-      <div class="ar-loader-top">
-        <span class="ar-loader-title">Đang khởi tạo AR</span>
-        <span class="ar-loader-pct" id="ar-loader-pct">8%</span>
+    <div class="ar-loader-card heritage-loader-card">
+      <span class="loader-corner tl" aria-hidden="true"></span>
+      <span class="loader-corner tr" aria-hidden="true"></span>
+      <span class="loader-corner bl" aria-hidden="true"></span>
+      <span class="loader-corner br" aria-hidden="true"></span>
+
+      <div class="loader-header-block">
+        <div class="loader-hero-title">DỰ ÁN TÔN VINH VÀ LAN TỎA<br>GIÁ TRỊ DI SẢN VĂN HÓA VIỆT NAM 2026</div>
+        <div class="loader-ornament-divider"><span></span></div>
       </div>
-      <div class="ar-loader-track">
-        <div class="ar-loader-fill" id="ar-loader-fill" style="width: 8%;"></div>
+
+      <div class="loader-progress-block">
+        <div class="ar-loader-top">
+          <span class="ar-loader-title">Đang khởi tạo AR</span>
+          <span class="ar-loader-pct" id="ar-loader-pct">8%</span>
+        </div>
+        <div class="ar-loader-track">
+          <div class="ar-loader-fill" id="ar-loader-fill" style="width: 8%;"></div>
+        </div>
+        <div class="ar-loader-stage" id="ar-loader-stage">Đang tải dữ liệu địa điểm...</div>
       </div>
-      <div class="ar-loader-stage" id="ar-loader-stage">Đang tải dữ liệu địa điểm...</div>
+
+      <div class="loader-brand-footer">
+        <div class="loader-brand-strip" aria-label="Logo dự án">
+          <img src="assets/brand/logo-1-ueh-green.png" alt="UEH University Green Campus" class="brand-strip-img">
+          <span class="brand-sep" aria-hidden="true"></span>
+          <img src="assets/brand/logo-2-ueh-50.png" alt="UEH 50 Anniversary" class="brand-strip-img">
+          <span class="brand-sep" aria-hidden="true"></span>
+          <img src="assets/brand/logo-3-hsv.png" alt="Hội Sinh Viên Việt Nam" class="brand-strip-img">
+          <span class="brand-sep" aria-hidden="true"></span>
+          <img src="assets/brand/logo-4-kqt.png" alt="Khoa Quản Trị" class="brand-strip-img">
+        </div>
+      </div>
     </div>
   </div>
 
-  <!-- Camera View Thuần Túy + Logo TuananhDo Liquid Glass góc dưới trái + Video Loading Pill -->
+  <!-- Camera View + Video Loading Pill + Brand Logos + Nút Quay Video AR (Style Di sản) -->
   <div class="ui-layer">
-    <div class="video-loading-pill liquid-glass lg-fixed" id="video-loading-pill">
+    <div class="video-loading-pill heritage-pill lg-fixed" id="video-loading-pill">
       <span class="video-loader-spinner"></span>
       <span id="video-loading-text">Đang tải video...</span>
     </div>
 
-    <div class="brand-logo-pill liquid-glass lg-fixed" id="ar-brand-logo" title="TuananhDo">
-      <span class="brand-dot"></span>
-      <span class="brand-text">TuananhDo</span>
+    <div class="brand-logo-pill brand-logos-hud lg-fixed" id="ar-brand-logo" aria-label="UEH Green Campus, 50 Anniversary, Hội Sinh Viên Việt Nam, Khoa Quản Trị">
+      <img src="assets/brand/logo-1-ueh-green.png" alt="UEH University Green Campus" class="hud-brand-img">
+      <span class="hud-brand-sep" aria-hidden="true"></span>
+      <img src="assets/brand/logo-2-ueh-50.png" alt="UEH 50 Anniversary" class="hud-brand-img">
+      <span class="hud-brand-sep" aria-hidden="true"></span>
+      <img src="assets/brand/logo-3-hsv.png" alt="Hội Sinh Viên Việt Nam" class="hud-brand-img">
+      <span class="hud-brand-sep" aria-hidden="true"></span>
+      <img src="assets/brand/logo-4-kqt.png" alt="Khoa Quản Trị" class="hud-brand-img">
+    </div>
+
+    <button class="record-ar-btn heritage-pill lg-fixed" id="btn-record-ar" type="button" title="Quay video màn hình AR">
+      <span class="rec-dot" id="rec-dot"></span>
+      <span id="btn-record-text">Quay video</span>
+    </button>
+  </div>
+
+  <!-- Modal Xem Lại & Lưu Video Đã Quay (Style Di sản) -->
+  <div class="fullscreen-modal" id="record-preview-modal">
+    <div class="fullscreen-card heritage-modal-card record-preview-card" id="record-preview-card">
+      <button class="btn-close-modal heritage-close-btn" id="btn-close-rec-preview" aria-label="Đóng">✕</button>
+      <div class="modal-hero-wrap heritage-hero-wrap">
+        <video id="rec-preview-video" class="rec-preview-player" playsinline webkit-playsinline controls loop autoplay muted></video>
+        <div class="heritage-hero-gold-bar"></div>
+      </div>
+      <div class="rec-preview-footer">
+        <div class="rec-preview-title">Video AR vừa quay</div>
+        <div class="rec-preview-actions">
+          <button type="button" class="heritage-rec-btn outline" id="btn-rec-discard">Quay lại</button>
+          <button type="button" class="heritage-rec-btn solid" id="btn-rec-save">Lưu / Chia sẻ</button>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -144,7 +196,7 @@
     <a-scene
       id="ar-scene"
       xrextras-gesture-detector
-      renderer="colorManagement: true, physicallyCorrectLights"
+      renderer="colorManagement: true;"
       xrweb="disableWorldTracking: true"
       vr-mode-ui="enabled: false"
       device-orientation-permission-ui="enabled: false"
@@ -152,13 +204,11 @@
     >
       <a-assets id="ar-assets" timeout="2000"></a-assets>
 
-      <!-- Camera -->
+      <!-- Camera (Tắt raycaster chạy nền liên tục của A-Frame để tăng tốc CPU nhận diện nhiều ảnh cùng lúc!) -->
       <a-camera
         id="main-camera"
         position="0 0 0"
         look-controls="enabled: false"
-        cursor="fuse: false; rayOrigin: mouse;"
-        raycaster="near: 0.05; far: 50; interval: 60; objects: .clickable;"
       ></a-camera>
     </a-scene>
   </div>
@@ -212,6 +262,12 @@
         cRight.height = 800;
         canvasContainer.appendChild(cRight);
 
+        const cPin = document.createElement('canvas');
+        cPin.id = 'canvas-pin-' + i;
+        cPin.width = 256;
+        cPin.height = 256;
+        canvasContainer.appendChild(cPin);
+
         // Target Entity chuẩn 16:9 (1.0 x 0.5625), sẽ tự động điều chỉnh nếu target thực tế là 1:1 hoặc 4:3
         const target = document.createElement('xrextras-named-image-target');
         target.setAttribute('name', 'target-' + i);
@@ -242,10 +298,10 @@
         vidPlane.setAttribute('width', '1.02');
         vidPlane.setAttribute('height', '0.574');
         vidPlane.setAttribute('visible', 'false');
-        vidPlane.setAttribute('material', 'transparent: true; opacity: 0.0; roughness: 0.2;');
+        vidPlane.setAttribute('material', 'shader: flat; transparent: true; opacity: 0.0;');
         group.appendChild(vidPlane);
 
-        // Bố cục 2 thẻ 2 bên chuẩn xác (khớp đúng khoảng hở 0.04 với Video & Top Bar, tuyệt đối không đè nhau!)
+        // Bố cục 2 thẻ 2 bên chuẩn xác (shader: flat giữ màu giấy dó & video sáng chuẩn 100%, không bao giờ bị tối!)
         const barTop = document.createElement('a-plane');
         barTop.id = 'bar-top-' + i;
         barTop.className = 'clickable';
@@ -254,7 +310,7 @@
         barTop.setAttribute('rotation', '5 0 0');
         barTop.setAttribute('width', '1.00');
         barTop.setAttribute('height', '0.24');
-        barTop.setAttribute('material', 'transparent: true; opacity: 0.99; depthWrite: false; roughness: 0.2; metalness: 0.05;');
+        barTop.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0; depthWrite: false;');
         group.appendChild(barTop);
 
         const cardLeft = document.createElement('a-plane');
@@ -265,7 +321,7 @@
         cardLeft.setAttribute('rotation', '0 12 0');
         cardLeft.setAttribute('width', '0.56');
         cardLeft.setAttribute('height', '0.70');
-        cardLeft.setAttribute('material', 'transparent: true; opacity: 0.99; depthWrite: false; roughness: 0.2; metalness: 0.05;');
+        cardLeft.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0; depthWrite: false;');
         group.appendChild(cardLeft);
 
         const cardRight = document.createElement('a-plane');
@@ -276,8 +332,20 @@
         cardRight.setAttribute('rotation', '0 -12 0');
         cardRight.setAttribute('width', '0.56');
         cardRight.setAttribute('height', '0.70');
-        cardRight.setAttribute('material', 'transparent: true; opacity: 0.99; depthWrite: false; roughness: 0.2; metalness: 0.05;');
+        cardRight.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0; depthWrite: false;');
         group.appendChild(cardRight);
+
+        // Nút tròn nhỏ gọn (Mini Pin) chỉ hiện trên các ảnh xung quanh để chạm chuyển AR ngay
+        const miniPin = document.createElement('a-plane');
+        miniPin.id = 'mini-pin-' + i;
+        miniPin.className = 'clickable';
+        miniPin.setAttribute('src', '#canvas-pin-' + i);
+        miniPin.setAttribute('position', '0 0 0.045');
+        miniPin.setAttribute('width', '0.28');
+        miniPin.setAttribute('height', '0.28');
+        miniPin.setAttribute('visible', 'false');
+        miniPin.setAttribute('material', 'shader: flat; transparent: true; opacity: 1.0; depthWrite: false;');
+        group.appendChild(miniPin);
 
         target.appendChild(group);
         sceneEl.appendChild(target);
